@@ -7,47 +7,47 @@
 #include<iostream>
 
 namespace Oblivia{
-	enum class Operator{
-		NotOperator,
+    enum class Operator{
+        NotOperator,
 
-		Addition,
-		Subtraction,
-		Multiplication,
-		Division,
-		Modulo,
-		Assignment,
-		Equality,
-		Inequality,
-		GreaterThan,
-		LessThan,
-		GreaterThanOrEqualTo,
-		LessThanOrEqualTo,
-		And,
-		Or,
-		Not,
-		ElementIndexing,
-		AttributeDereferencing,
-		AdditionAssignment,
-		SubtractionAssignment,
-		MultiplicationAssignment,
-		DivisionAssignment,
-		ModuloAssignment
-	};
+        Addition,
+        Subtraction,
+        Multiplication,
+        Division,
+        Modulo,
+        Assignment,
+        Equality,
+        Inequality,
+        GreaterThan,
+        LessThan,
+        GreaterThanOrEqualTo,
+        LessThanOrEqualTo,
+        And,
+        Or,
+        Not,
+        ElementIndexing,
+        AttributeDereferencing,
+        AdditionAssignment,
+        SubtractionAssignment,
+        MultiplicationAssignment,
+        DivisionAssignment,
+        ModuloAssignment
+    };
 
-	std::ostream&operator<<(std::ostream&os,Operator a);
+    std::ostream&operator<<(std::ostream&os,Operator a);
 
-	Operator toOperator(const std::string&a);
+    Operator toOperator(const std::string&a);
 
-	int getArity(const Operator&a);
+    int getArity(const Operator&a);
 
-	int getPrecedence(const Operator&a);
+    int getPrecedence(const Operator&a);
 
-	enum class Associativity{
-		Right,
-		Left
-	};
+    enum class Associativity{
+        Right,
+        Left
+    };
 
-	Associativity getAssociativity(const Operator&a);
+    Associativity getAssociativity(const Operator&a);
 }
 
 #endif

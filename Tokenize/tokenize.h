@@ -12,118 +12,118 @@
 #include<memory>
 
 namespace Oblivia{
-	typedef std::vector<std::string>Words;
+    typedef std::vector<std::string>Words;
 
-	inline const Words keywords={
-		"let",
-		"print",
-		"scan",
-		"if",
-		"else",
-		"while",
-		"break",
-		"continue",
-		"borrow",
-		"move",
-		"include",
-		"return",
-		"ifn"
-	};
+    inline const Words keywords={
+        "let",
+        "print",
+        "scan",
+        "if",
+        "else",
+        "while",
+        "break",
+        "continue",
+        "borrow",
+        "move",
+        "include",
+        "return",
+        "ifn"
+    };
 
-	enum class TokenType{
-		Null,
+    enum class TokenType{
+        Null,
 
-		Value,
-		
-		Number,
-		Identifier,
-		Operator,
-		Paren,
-		Bracket,
-		Brace,
-		Arrow,
-		Colon,
-		Comma,
-		SemiColon,
+        Value,
+        
+        Number,
+        Identifier,
+        Operator,
+        Paren,
+        Bracket,
+        Brace,
+        Arrow,
+        Colon,
+        Comma,
+        SemiColon,
 
-		BadToken,
-		
-		Variable,
-		ArrayElement,
-		ObjectAttribute,
-		FunctionCall,
+        BadToken,
+        
+        Variable,
+        ArrayElement,
+        ObjectAttribute,
+        FunctionCall,
 
-		DoubleQuote,
-		BackSlash,
-		String,
-		Space,
+        DoubleQuote,
+        BackSlash,
+        String,
+        Space,
 
-		Caret,
-		At,
+        Caret,
+        At,
 
-		Object,
-		Array,
+        Object,
+        Array,
 
-		Reference,
+        Reference,
 
-		LineBreak
-	};
+        LineBreak
+    };
 
-	std::ostream&operator<<(std::ostream&os,const TokenType&a);
+    std::ostream&operator<<(std::ostream&os,const TokenType&a);
 
-	Situation tokenize(Words&r,const std::string&a);
+    Situation tokenize(Words&r,const std::string&a);
 
-	struct Token{
-		std::string str;
-		size_t line;
-		TokenType type;
-		struct TokenValue{
-			std::variant<
-				Number,
-				Variable*,
-				ArrayElement*,
-				Attribute*,
-				Operator,
-				String,
-				Object,
-				Array,
-				Reference,
-				FunctionCall
-			>v;
+    struct Token{
+        std::string str;
+        size_t line;
+        TokenType type;
+        struct TokenValue{
+            std::variant<
+                Number,
+                Variable*,
+                ArrayElement*,
+                Attribute*,
+                Operator,
+                String,
+                Object,
+                Array,
+                Reference,
+                FunctionCall
+            >v;
 
-			Number&num();
-			Variable&var();
-			ArrayElement&ele();
-			Attribute&att();
-			Operator&ope();
-			String&str();
-			Object&obj();
-			Array&arr();
-			Reference&ref();
-			FunctionCall&fc();
+            Number&num();
+            Variable&var();
+            ArrayElement&ele();
+            Attribute&att();
+            Operator&ope();
+            String&str();
+            Object&obj();
+            Array&arr();
+            Reference&ref();
+            FunctionCall&fc();
 
-			const Number&num()const;
-			const Variable&var()const;
-			const ArrayElement&ele()const;
-			const Attribute&att()const;
-			const Operator&ope()const;
-			const String&str()const;
-			const Object&obj()const;
-			const Array&arr()const;
-			const Reference&ref()const;
-			const FunctionCall&fc()const;
-		}as;
-		Token();
-		Token(size_t l);
-	};
+            const Number&num()const;
+            const Variable&var()const;
+            const ArrayElement&ele()const;
+            const Attribute&att()const;
+            const Operator&ope()const;
+            const String&str()const;
+            const Object&obj()const;
+            const Array&arr()const;
+            const Reference&ref()const;
+            const FunctionCall&fc()const;
+        }as;
+        Token();
+        Token(size_t l);
+    };
 
-	typedef std::vector<Token> Tokens;
+    typedef std::vector<Token> Tokens;
 
-	Situation processToken(Tokens&r,const Words&a);
+    Situation processToken(Tokens&r,const Words&a);
 
-	Situation processFunctionCall(Token&r,const Tokens&a);
+    Situation processFunctionCall(Token&r,const Tokens&a);
 
-	Situation processLiteral(Tokens&r,const Tokens&a);
+    Situation processLiteral(Tokens&r,const Tokens&a);
 }
 
 #endif
