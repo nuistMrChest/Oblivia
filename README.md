@@ -1,5 +1,7 @@
 # Oblivia
 
+![logo](./logo.png)
+
 Oblivia is a lightweight interpreted scripting language with a
 statement-oriented execution model.
 
