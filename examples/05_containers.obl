@@ -1,0 +1,29 @@
+{
+    let row[3];
+    row[0] = "tea";
+    row[1] = 2;
+    row[2] = null;
+    let copy = row;
+    copy#(1) += 1;
+    print row;
+    print "\n";
+    print copy;
+    print "\n";
+
+    let order@;
+    order += line;
+    order->line = row;
+    let receipt = order + paid;
+    receipt->paid = 1;
+    print receipt->line[0];
+    print "\n";
+    print receipt->paid;
+    print "\n";
+
+    let table # 1;
+    table[0] = copy;
+    print table[0][1];
+    print "\n";
+    print row == copy;
+    print "\n";
+}

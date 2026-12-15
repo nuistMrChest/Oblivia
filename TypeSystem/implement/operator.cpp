@@ -58,51 +58,51 @@ std::ostream &operator<<(std::ostream &os, Operator a)
     switch (a)
     {
     case Operator::NotOperator:
-        os << "NotOperator";
+        return os << "NotOperator";
     case Operator::Addition:
-        os << "Addition";
+        return os << "Addition";
     case Operator::Subtraction:
-        os << "Subtraction";
+        return os << "Subtraction";
     case Operator::Multiplication:
-        os << "Multiplication";
+        return os << "Multiplication";
     case Operator::Division:
-        os << "Division";
+        return os << "Division";
     case Operator::Modulo:
-        os << "Modulo";
+        return os << "Modulo";
     case Operator::Assignment:
-        os << "Assignment";
+        return os << "Assignment";
     case Operator::Equality:
-        os << "Equality";
+        return os << "Equality";
     case Operator::Inequality:
-        os << "Inequality";
+        return os << "Inequality";
     case Operator::GreaterThan:
-        os << "GreaterThan";
+        return os << "GreaterThan";
     case Operator::LessThan:
-        os << "LessThan";
+        return os << "LessThan";
     case Operator::GreaterThanOrEqualTo:
-        os << "GreaterThanOrEqualTo";
+        return os << "GreaterThanOrEqualTo";
     case Operator::LessThanOrEqualTo:
-        os << "LessThanOrEqualTo";
+        return os << "LessThanOrEqualTo";
     case Operator::And:
-        os << "And";
+        return os << "And";
     case Operator::Or:
-        os << "Or";
+        return os << "Or";
     case Operator::Not:
-        os << "Not";
+        return os << "Not";
     case Operator::ElementIndexing:
-        os << "ElementIndexing";
+        return os << "ElementIndexing";
     case Operator::AttributeDereferencing:
-        os << "AttributeDereferencing";
+        return os << "AttributeDereferencing";
     case Operator::AdditionAssignment:
-        os << "AdditionAssignment";
+        return os << "AdditionAssignment";
     case Operator::SubtractionAssignment:
-        os << "SubtractionAssignment";
+        return os << "SubtractionAssignment";
     case Operator::MultiplicationAssignment:
-        os << "MultiplicationAssignment";
+        return os << "MultiplicationAssignment";
     case Operator::DivisionAssignment:
-        os << "DivisionAssignment";
+        return os << "DivisionAssignment";
     case Operator::ModuloAssignment:
-        os << "ModuloAssignment";
+        return os << "ModuloAssignment";
     }
     return os;
 }

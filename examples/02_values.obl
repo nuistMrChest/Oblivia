@@ -1,0 +1,26 @@
+{
+    # An uninitialized variable starts at zero.
+    let item;
+    print item;
+    print "\n";
+
+    // Keep control characters in a string without sending them to the terminal.
+    let controls = "\a\b\f\r\v";
+    item = "tea";
+    let label = "iced " + item;
+    label += "!";
+    print label;
+    print "\n";
+    print label[0];
+    print "\n";
+    print "\"tea\"\tC:\\menu\n";
+
+    /* A missing price is different from a free drink. */
+    let price = null;
+    let saved = price;
+    price = 0;
+    if saved == null: print "unknown\n";
+    if price != null: print "priced\n";
+    print null;
+    print "\n";
+}

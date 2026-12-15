@@ -1,0 +1,8 @@
+{
+    include "examples/support/prices.inc";
+    let amount = subtotal(3);
+    let discount = "amount -= 2;";
+    execute discount;
+    execute "{ print \"Total: \"; print amount; }";
+    print "\n";
+}

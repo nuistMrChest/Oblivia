@@ -1,5 +1,7 @@
 // Copyright (c) 2026 MrChest
 // Licensed under the MIT License
+/// @file
+/// @brief Umbrella header for Oblivia runtime types and operators.
 #ifndef TYPE_SYSTEM_H
 #define TYPE_SYSTEM_H
 

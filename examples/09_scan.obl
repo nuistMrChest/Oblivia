@@ -1,0 +1,9 @@
+{
+    // Enter two lines, for example Ada Lovelace and 007.
+    let name;
+    let tags[1];
+    scan name;
+    scan tags[0];
+    print "Hello, " + name + "!\n";
+    print "Badge " + tags[0] + "\n";
+}

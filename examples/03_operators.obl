@@ -1,0 +1,29 @@
+{
+    print 2 + 3 * 4;
+    print "\n";
+    print (2 + 3) * 4;
+    print "\n";
+    print 3 / 2;
+    print "\n";
+    print (0 - 7) % 3;
+    print "\n";
+
+    let a;
+    let b;
+    a = b = 10;
+    a += 5;
+    a -= 3;
+    a *= 2;
+    a /= 4;
+    a %= 4;
+    print a;
+    print "\n";
+
+    print a < b && b > a;
+    print "\n";
+    print a >= 2 && a <= 9;
+    print "\n";
+    print !(a == b) || b != 10;
+    print "\n";
+    1 + 2; // An expression statement discards its result.
+}

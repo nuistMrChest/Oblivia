@@ -14,7 +14,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(OBLIVIA_SOURCES
-    main.cpp
     ./Process/implement/process_posix.cpp
     ./Process/implement/process_windows.cpp
     ./implement/repl.cpp
@@ -55,16 +54,20 @@ set(OBLIVIA_SOURCES
 
 # Windows only: add icon resource
 if (WIN32)
-    list(APPEND OBLIVIA_SOURCES resource.rc)
+    set(OBLIVIA_RESOURCE resource.rc)
 endif()
 
-add_executable(oblivia ${OBLIVIA_SOURCES})
 find_package(Threads REQUIRED)
-target_link_libraries(oblivia PRIVATE Threads::Threads)
+add_library(oblivia_core STATIC ${OBLIVIA_SOURCES})
+target_include_directories(oblivia_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(oblivia_core PUBLIC Threads::Threads)
+
+add_executable(oblivia main.cpp ${OBLIVIA_RESOURCE})
+target_link_libraries(oblivia PRIVATE oblivia_core)
 
 # Windows: always build with static MSVC runtime
 if (MSVC)
-    set_property(TARGET oblivia PROPERTY
+    set_property(TARGET oblivia oblivia_core PROPERTY
         MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
     )
 
@@ -78,10 +81,26 @@ elseif(OBLIVIA_STATIC_RELEASE)
 endif()
 
 include(CTest)
-if(BUILD_TESTING)
+if(BUILD_TESTING AND (NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR))
+    find_package(GTest QUIET)
+    if(GTest_FOUND)
+        add_subdirectory(test)
+    else()
+        message(WARNING "GoogleTest not found. Install GTest to build the unit tests.")
+    endif()
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(NAME functions COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/functions.py" "$<TARGET_FILE:oblivia>")
     endif()
+endif()
+
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+    set(DOXYGEN_FILE_PATTERNS "*.h")
+    set(DOXYGEN_GENERATE_LATEX NO)
+    set(DOXYGEN_HAVE_DOT NO)
+    set(DOXYGEN_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/api")
+    doxygen_add_docs(api_docs interpreter.h repl.h Expression Process Situation
+        Statement Tokenize TypeSystem test)
 endif()

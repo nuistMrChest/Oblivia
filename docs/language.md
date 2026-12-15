@@ -1,411 +1,428 @@
-# Oblivia Programming Language
+# Oblivia language guide
 
-## 1. Rvalues
+Oblivia executes statements. Start with [the runnable examples](../examples/README.md)
+for a tour, or jump to [operators](#operators), [references](#references-and-move),
+[functions](#internal-functions), or [external programs](#external-functions).
 
-Currently, Oblivia provides five built-in types:
+## Running a program
 
--   number
--   string
--   array
--   reference
--   object 
+Run `oblivia file.obl` to execute a file. A main file contains **one statement**.
+That statement can be a single `print`, as in [01](../examples/01_hello.obl),
+or a block containing a sequence of statements.
 
-### 1.1 Number
-
-In this version, `number` is implemented as C `float`.
-
-Division is floating-point division.\
-Modulo uses floating-point `fmod` behavior.
-
-Examples:
-
-    3 / 2;
-    3 % 2;
-
-Boolean rules:
-
--   `0` is false
--   Any non-zero value is true
--   All comparison and logical operators return `1` for true
-
-------------------------------------------------------------------------
-
-### 1.2 String
-
-There is no `char` type, only `string`.
-
-Properties:
-
--   Strings are immutable.
--   Accessing a single character returns a one-character string.
--   Supported escape sequences:
-
-```{=html}
-<!-- -->
+```text
+{
+    let name = "Ada";
+    print "Hello, " + name + "!\n";
+}
 ```
-    \n \" \a \b \f \r \t \v \\
 
-`\'` is illegal.
-
-------------------------------------------------------------------------
-
-### 1.3 Array
-
-Arrays are fixed-length contiguous memory blocks.
-
--   Length cannot change after creation.
--   Different elements can store different types.
--   Default value of each element is `0`.
-
-Example:
-
-    let a[5];
-    a[0] = 10;
-
-Internally:
-
-    a#(0)
-
-`#` is the array element access operator.
-
-------------------------------------------------------------------------
-
-### 1.4 Object
-
-Objects are like dicts in python. They are contiguous memory blocks, but indexed by identifier.
-
--   Length can be changed by adding attributes.
--   Different attributes can store different types.
--   Default value of each element is `0`.
-
-Example:
-
-    let a@;
-    a+=b;
-    a->b="giao";
-
-`->`is the attribute access operator.
-
-------------------------------------------------------------------------
-
-### 1.5 Reference
-
-Reference has no literal representation and can only be used in borrow statement.\
-It acts like what references do in c++.
-
-------------------------------------------------------------------------
-
-## 2. Lvalues
-
-There are three reference types:
-
--   variable\
--   array element\
--   object attribute
-
-Rvalues must be stored in Lvalues, otherwise they are literals.
-
-------------------------------------------------------------------------
-
-### 2.1 Variable
-
-Variables are dynamically typed.
-
-Rules:
-
--   Must have a name.
--   Default value is `0`.
--   Identifier characters: `a-z`, `A-Z`, `_`
--   Digits are not allowed.
--   Keywords are currently allowed but not recommended.
-
-Examples:
-
-    let a;
-    let b = 10;
-
-If initialized through borrow statement, all the calculation of it is the calculation of its referred Lvalue.
-
-------------------------------------------------------------------------
-
-### 2.2 Array Element
-
-Array elements are Lvalues inside arrays.
-
-Example:
-
-    let a[3];
-    a[0] = 5;
-
-------------------------------------------------------------------------
-
-### 2.3 Object Attribute
-
-Object attributes are Lvalues inside objects.
-
-Example:
-
-    let a@;
-    a+=b;
-    a->b="giao";
-
-------------------------------------------------------------------------
-
-## 3. Expressions
-
-Supported operators:
-
-    + - * / % = == != > < >= <= && || ! # -> += -= *= /= %=
-
-### 3.1 Operator Priority
-
-From highest to lowest:
-
-    8  : # ->
-    7  : !
-    6  : * / %
-    5  : + -
-    4  : > < >= <=
-    3  : == !=
-    2  : &&
-    1  : ||
-    0  : = += -= *= /= %=
-
-### 3.2 Associativity
-
-Right associative:
-
-    ! = += -= *= /= %=
-
-All others are left associative.
-
-### 3.3 Deep Copy and Deep Compare
-
--   All assignments perform deep copy.
--   All comparisons perform deep comparison.
-
-### 3.4 Expression Rules
-
-After removing unary `!`, the checker sees only:
-
--   value
--   operator
-
-Legal expression rules:
-
-1.  Must alternate between value and operator.
-2.  Must start and end with value.
-
-Parentheses are validated recursively and replaced as value during
-checking.
-
-Unary `!` must be followed by:
-
--   value
--   `(`
--   another `!`
-
-Example of legal but runtime-error expression:
-
-    1 = 1;
-
-------------------------------------------------------------------------
-
-## 4. Statements
-
-Three types:
-
--   normal statement\
--   expression statement\
--   block
-
-A statement must end with `;` or be wrapped in `{}`.
-
-------------------------------------------------------------------------
-
-### 4.1 Block
-
-A block contains more than one statement and defines scope.
-
-Example:
-
+End simple statements with `;`. A block uses `{ ... }` with no trailing
+semicolon. An empty block `{}` is valid. An expression followed by `;` runs
+for its side effects and discards its result. Use `print` to see the value.
+
+### REPL
+
+Run `oblivia` without arguments. Enter one complete statement per line,
+including an entire function or block on one line. Bindings persist across
+lines. The REPL prints the execution status after each statement.
+
+```text
+let base = 10;
+ifn add(x) { return base + x; }
+print add(5);
+```
+
+The last line prints `15` immediately followed by `Success`. Commands take
+a line of their own without a semicolon.
+
+| Command | Effect |
+| --- | --- |
+| `/help` | Show commands |
+| `/list_variables` | List names, scope levels and stored types |
+| `/scope` | Show the current scope level |
+| `/scope_up` | Enter an inner scope |
+| `/scope_down` | Destroy bindings at the current level and return to the parent |
+| `/exit` | End the session |
+
+Try `/scope_up`, `let base = 20;`, `print add(5);`, `/scope_down` and
+`print add(5);` on separate lines. The two calls print `25` and `15`.
+
+## Names, comments and values
+
+Identifiers are case-sensitive and consist of ASCII letters and underscores.
+Digits are invalid even after the first letter. Use `unit_price` instead of
+`price2`. Avoid using language keywords as names.
+
+```text
+let print scan if else while break continue
+borrow move include execute ifn ofn return null
+```
+
+Use `//` for a line comment and `/* ... */` for a block comment. A `#` at
+the beginning of a line also starts a comment. Inside an expression `#`
+selects an element. See [02](../examples/02_values.obl).
+
+| Type | Example | Notes |
+| --- | --- | --- |
+| Number | `let n = 2.5;` | Single-precision floating point |
+| String | `let word = "tea";` | A sequence of bytes in double quotes |
+| Array | `let row[3];` | Fixed length, zero-based indices |
+| Object | `let order@;` | Named attributes added at runtime |
+| Reference | `borrow n, alias;` | Refers to a storage location |
+| Function | `ifn square(x) { return x * x; }` | Internal or external callable value |
+| Null | `let missing = null;` | A single value for absence |
+
+### Variables and scope
+
+`let name;` initializes a variable to the number `0`. Use `let name = expression;`
+to provide an initial value. Variables can change type. A variable, a stored
+array element or an object attribute can appear on the left of `=`.
+
+```text
+{
+    let value;
+    value = "outer";
     {
-        let a = 9;
-        {
-            let a = 8;
-            print a;
-        }
-        print a;
+        let value = 42;
+        print value;
+        print "\n";
     }
-
-------------------------------------------------------------------------
-
-### 4.2 Expression Statement
-
-An expression followed by `;`.
-
-    a = 10;
-    1 + 1;
-
-------------------------------------------------------------------------
-
-### 4.3 Let
-
-Variable declaration.
-
-Examples:
-
-    let a;
-    let b = 1 + 9;
-    let c = "giao";
-    let d[3];
-    let e@;
-
-------------------------------------------------------------------------
-
-### 4.4 Print
-
-Prints evaluated expression to stdout.
-
-    print "Hello World!\n";
-
-------------------------------------------------------------------------
-
-### 4.5 Scan
-
-Reads input as string and assigns to assignable reference.
-
-    scan a;
-
-------------------------------------------------------------------------
-
-### 4.6 If
-
-    if expr:stat
-
-`expr` must evaluate to number.
-
-------------------------------------------------------------------------
-
-### 4.7 Else
-
-    else stat;
-
-Links to nearest previous `if` in same block.
-
-------------------------------------------------------------------------
-
-### 4.8 While
-
-    while expr:stat
-
-Repeats while `expr` is non-zero.
-
-------------------------------------------------------------------------
-
-### 4.9 Break
-
-    break;
-
-Stops nearest `while` loop.
-
-------------------------------------------------------------------------
-
-### 4.10 Continue
-
-    continue;
-
-Skips to next loop iteration.
-
-------------------------------------------------------------------------
-
-### 4.11 Execute
-
-    execute expr;
-
-`expr` must evaluate to string containing a legal Oblivia statement.
-
-Example:
-
-    execute "print\"hello\";";
-
-------------------------------------------------------------------------
-
-### 4.12 Move
-
-    move expr_a,expr_b;
-
-The result of both `expr_a` and `expr_b` must be a Lvalue.\
-Value stored in the result pf `expr_a` moves to the result of `expr_b`, and replaced with number 0.\
-Although references behave like whatever they are referred to in expressions, in move statements, moving a reference is literally move the reference itself, not the thing it referred to.
-
-------------------------------------------------------------------------
-
-### 4.13 Borrow
-
-    borrow expr,a;
-
-The result of `expr` must be a Lvalue.\
-Initialize a variable named `a` with a reference pointed towards the result of `expr`.
-
-------------------------------------------------------------------------
-
-### 4.14 Include
-
-    include expr;
-
-The result of expr must be a string.\
-The string must be a legal path to an oblivia source file. Unlike the file that will be run directly by the interpreter, the file included only need to be several legal oblivia statement.\
-The basic scope of the statements inside the included file is the scope level of the include statement.
-
-------------------------------------------------------------------------
-
-## 5. Interpreter
-
-Two modes:
-
--   REPL mode
--   File mode
-
-### 5.1 REPL Mode
-
-Commands:
-
-    /exit
-    /help
-    /list_variables
-    /scope
-    /scope_up
-    /scope_down
-
-Statements are tokenized, checked, built, and executed.
-
-------------------------------------------------------------------------
-
-### 5.2 File Mode
-
-The entire main file must be a legal statement.
-
-Example:
-
-    print "Hello World!\n";
-
-Or:
-
-    {
-        let a = 100;
-        while a > 0:{
-            print a;
-            print "\n";
-            if a % 2 == 0:{
-                print "AAAAA\n";
-            }
-            else{
-                print "BBBBB\n";
-            }
-            if a == 50:{
-                break;
-            }
-            a = a - 1;
-        }
+    print value;
+    print "\n";
+}
+```
+
+This prints `42` and then `outer`. A name may shadow an outer binding.
+Declaring the same name twice in one scope is an error. Leaving a scope
+destroys its local bindings, including on an early return or error.
+
+### Numbers and conditions
+
+Use decimal numbers such as `0`, `12` and `3.5`. For negative values write
+`0 - 3`. Unary minus is unsupported. Division uses floating point, so `3 / 2`
+is `1.5`. Remainder follows `fmod`, so `(0 - 7) % 3` is `-1`.
+
+Conditions require a number, possibly through a reference. Zero is false.
+Every other number is true. Comparisons and logical operators produce `1`
+or `0`. There are no separate boolean literals.
+
+### Strings and input
+
+`+` concatenates two strings. `+=` appends to a string binding.
+`word[0]` returns a one-byte string. Indexing counts bytes, so a single
+index can select only part of a UTF-8 character. Individual bytes cannot
+be assigned through an index.
+
+| Escape | Meaning | Escape | Meaning |
+| --- | --- | --- | --- |
+| `\n` | Newline | `\r` | Carriage return |
+| `\t` | Horizontal tab | `\v` | Vertical tab |
+| `\"` | Double quote | `\\` | Backslash |
+| `\a` | Alert | `\b` | Backspace |
+| `\f` | Form feed | `'` | A literal apostrophe needs no escape |
+
+`\'` is invalid. `print expression;` writes the value without adding a newline.
+`scan destination;` reads a whole line into a writable location as a string,
+excluding the line ending. Spaces and leading zeros survive. Try
+[09](../examples/09_scan.obl) with the lines `Ada Lovelace` and `007`.
+
+```text
+{
+    let name;
+    scan name;
+    print "Hello, " + name + "!\n";
+}
+```
+
+### Null
+
+`null` can be copied, assigned, printed and compared for equality. It equals
+only `null`. It differs from `0`, `""` and `"null"`. Printing it writes `null`.
+Use an explicit comparison in conditions.
+
+```text
+{
+    let price = null;
+    if price == null: print "unknown\n";
+    price = 0;
+    if price != null: print "known\n";
+}
+```
+
+Arithmetic, ordering, logical operations, compound assignments and direct
+conditions such as `if price: ...` fail when `price` is null. A missing name
+is an error. An expired direct reference becomes null.
+
+## Operators
+
+Higher precedence binds more tightly. Parentheses group expressions.
+[03](../examples/03_operators.obl) exercises all arithmetic, comparison,
+logical and assignment operators.
+
+| Precedence | Operators | Meaning | Associativity |
+| --- | --- | --- | --- |
+| 8 | `[i]`, `#`, `->` | Index or select an attribute | Left |
+| 7 | `!` | Logical negation | Right |
+| 6 | `*`, `/`, `%` | Multiply, divide, remainder | Left |
+| 5 | `+`, `-` | Add, concatenate, extend an object, subtract | Left |
+| 4 | `>`, `<`, `>=`, `<=` | Numeric ordering | Left |
+| 3 | `==`, `!=` | Equality and inequality | Left |
+| 2 | `&&` | Logical AND | Left |
+| 1 | `\|\|` | Logical OR | Left |
+| 0 | `=`, `+=`, `-=`, `*=`, `/=`, `%=` | Assignment and compound assignment | Right |
+
+For example, `2 + 3 * 4` gives `14` and `(2 + 3) * 4` gives `20`.
+`a = b = 10;` assigns to `b` first. `1 = 1;` fails because a literal has no
+writable location. Calls have a separate [evaluation rule](#call-order).
+
+## Arrays and objects
+
+See [05](../examples/05_containers.obl) for a complete order and receipt.
+
+```text
+{
+    let row[3];
+    row[0] = "tea";
+    row[1] = 2;
+    row[2] = null;
+    let order@;
+    order += line;
+    order->line = row;
+    let receipt = order + paid;
+    receipt->paid = 1;
+    print receipt->line[0];
+    print "\n";
+}
+```
+
+- `let row[3];` and `let row # 3;` allocate three slots initialized to `0`.
+  `row[1]` and `row#(1)` select the second slot. Use nonnegative integer
+  indices smaller than the length. Nested indexing such as `table[0][1]` works.
+- `let order@;` creates an empty object. `order += line;` adds a field
+  initialized to `0`. The field name is an identifier. `order + paid` creates
+  an extended copy. Use `->` to read or write a field that already exists.
+- Ordinary copies of arrays and objects have independent storage. Elements
+  and attributes may hold different types. Copying a reference preserves
+  its target. Directly assigning a function into a container is disallowed.
+- Array equality checks length and elements in order. The current object
+  comparison checks attribute values in insertion order and ignores field
+  names. References inside containers compare by target identity.
+
+## References and move
+
+[06](../examples/06_references.obl) follows a reference through a move,
+rebinding and scope exit.
+
+```text
+{
+    let stock = 8;
+    borrow stock, count;
+    borrow count, view;
+    count -= 2;
+    print stock;
+    print "\n";
+    let saved;
+    move count, saved;
+    print view;
+    print "\n";
+    print saved;
+    print "\n";
+}
+```
+
+The output is `6`, `0` and `6` on separate lines.
+
+- `borrow source, name;` creates a new binding to an existing variable,
+  array element or object attribute. The source must have a stable location.
+  `let another = count;` copies the reference.
+- Reading a reference follows its chain. Numeric compound assignment such
+  as `count -= 2;` updates the target. Plain `count = 5;` replaces the
+  reference itself. `view` still refers to `count`.
+- `move source, destination;` follows references on both sides, transfers
+  a number, string, array or object and resets the source to numeric `0`.
+  Both locations must already exist. Moving a container into one of its own
+  elements or vice versa is invalid.
+- When the target dies, each direct holder becomes `null`. In the chain
+  `view → count → stock`, destroying `stock` leaves `view` pointing at
+  `count`. Assigning a fresh value to `count` makes it visible through `view`.
+
+## Control flow
+
+[04](../examples/04_control_flow.obl) sums the odd numbers from 1 through 6.
+
+```text
+{
+    let n = 0;
+    while n < 10: {
+        n += 1;
+        if n == 2: continue;
+        if n > 3: break;
+        if n == 1: print "one\n";
+        else print "three\n";
     }
+}
+```
+
+`if condition: statement` and `while condition: statement` each take one
+statement, which may be a block. `else statement` has no colon. It pairs
+with the nearest unmatched preceding `if` in the same block. `continue;`
+rechecks the nearest loop condition. `break;` exits that loop. Neither
+can jump across a function call.
+
+## Internal functions
+
+`ifn name(parameters) statement` declares a function. Use parentheses even
+for zero parameters. Parameter names must be distinct. A function declaration
+binds a value without running its body.
+
+```text
+{
+    ifn factorial(n) {
+        if n <= 1: return 1;
+        return n * factorial(n - 1);
+    }
+    ifn apply(f, x) { return f(x); }
+    let product = factorial;
+    borrow product, alias;
+    print apply(alias, 5);
+    print "\n";
+}
+```
+
+This prints `120`. [07](../examples/07_functions.obl) also shows nested calls,
+a grouped target `(add)(a, b)`, a single-statement body
+`ifn identity(value) return value;`, a returned reference and an early
+return from inside a loop.
+
+- Each call creates a fresh scope. Argument count must match. Ordinary
+  arguments are copied. References keep their targets. A function can be
+  passed as an argument, copied with `let product = factorial;` or borrowed.
+- Name lookup uses **dynamic scope**. The function checks its locals and
+  parameters, then the active caller scopes. A function does not capture
+  the environment where it was declared.
+- `return expression;` immediately exits the function. `return;` and reaching
+  the end both yield numeric `0`. Use `return null;` for an explicit missing
+  result. A return outside a function is invalid.
+- A reference to a surviving caller location may be returned. A reference
+  to a local that is about to die is rejected, including inside a returned
+  array or object.
+- A function binding can be overwritten with an ordinary value. Plain
+  assignment cannot install a function value. Returning a function value
+  directly is also disallowed.
+- Internal functions compare by body tokens, ignoring whitespace, comments,
+  declaration names and parameter lists. Identifiers in the body still
+  count. External functions compare by program and startup argument tokens.
+  An internal and an external function always differ.
+
+### Call order
+
+[08](../examples/08_call_order.obl) illustrates the effect of calls on
+ordinary operands.
+
+```text
+{
+    let x = 1;
+    ifn step() { x += 1; return x; }
+    print x + step();
+    print "\n";
+    print 0 && step();
+    print "\n";
+    print x;
+    print "\n";
+}
+```
+
+This prints `4`, `0` and `3`. Calls are evaluated before ordinary operators
+read their operands. The first `step()` changes `x` to `2` before addition.
+The second runs even though the left side of `&&` is zero.
+
+Sibling calls in `f() + g()` run left to right. For `add(f(), g())` the
+argument evaluation order is unspecified. Each argument is evaluated once
+in the caller and keeps its position. The call target is selected before
+its arguments. A loop condition evaluates its calls on every check.
+
+## External functions
+
+`ofn name "program" "argument" ...;` binds a program with zero or more
+fixed startup arguments. Each call starts a fresh process and waits for
+it to finish. The interpreter passes arguments directly without a shell.
+There is no timeout.
+
+Run [11](../examples/11_external.obl) from the repository root with Python 3
+available as `python3`. Its [helper](../examples/support/receipt.py) always
+prints at least one line on success.
+
+```text
+{
+    ofn receipt "python3" "examples/support/receipt.py" "Tea shop" "";
+    let lines = receipt(6, "4");
+    if lines[0] == null: print lines[1];
+    else print lines[0] + ": " + lines[1] + "\n";
+}
+```
+
+This prints `Tea shop: 10`. The distinction between the two argument lists
+matters.
+
+| Channel | Example | Behavior |
+| --- | --- | --- |
+| Startup arguments | `"Tea shop" ""` | Two distinct arguments, including an empty one |
+| Standard input | `receipt(6, "4")` | Writes `6\n4\n` and closes stdin |
+| Successful stdout | `Tea shop\n10\n\n` | Returns three strings, `"Tea shop"`, `"10"` and `""` |
+| Failed process | Nonzero exit or startup failure | Returns two elements, `null` and a nonempty diagnostic string |
+
+Use UTF-8 text. Numbers use their printed form. References are followed.
+Strings containing CR or LF, arrays, objects, functions and `null` are
+rejected before launch. Zero arguments write no bytes. One empty string
+writes one newline.
+
+Output accepts LF and CRLF. A final unterminated line is kept. A trailing
+line ending creates no extra element. **Empty stdout returns an empty array.**
+Index `0` is invalid in that case. If you need to inspect the first element,
+choose a helper that always emits a status line on success.
+
+Successful stderr is forwarded. On failure the interpreter discards partial
+stdout and uses stderr when available, otherwise a system or exit diagnostic.
+Argument evaluation errors remain interpreter errors.
+
+## Include and execute
+
+[10](../examples/10_include_execute.obl) uses both forms.
+
+```text
+{
+    include "examples/support/prices.inc";
+    let amount = subtotal(3);
+    execute "amount -= 2;";
+    print amount;
+    print "\n";
+}
+```
+
+This prints `10`. `include expression;` reads a string path relative to the
+process working directory. An included file can contain several statements
+without outer braces. Its top-level declarations enter the including scope.
+
+`execute expression;` runs a string containing one complete Oblivia statement
+in a nested scope. Use a block for several statements. It can update existing
+outer bindings. Declarations local to that execution disappear on exit.
+
+Only run trusted code. Included files and executed strings can start external
+programs with the interpreter's permissions.
+
+## Diagnosing errors
+
+Try each line separately in the REPL. A failed statement ends the current
+block. The REPL accepts another statement afterward.
+
+| Input | Diagnostic | Reason |
+| --- | --- | --- |
+| `print missing;` | `VariableNotFound` | No visible binding |
+| `print null + 1;` | `NotCalcutalable` | Null cannot participate in arithmetic |
+| `if null: print 1;` | `NotBoolean` | Conditions require numbers |
+| `1 = 1;` | `NotAssignable` | The left side has no writable location |
+| `ifn bad(a, a) {}` | `Ilegal Statement` | Duplicate parameter |
+| `null();` | `BadFunctionCall` | The target is not callable |
+
+Diagnostic names above follow the interpreter's current spelling.

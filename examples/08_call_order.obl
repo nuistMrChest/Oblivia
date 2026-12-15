@@ -1,0 +1,31 @@
+{
+    let x = 0;
+    ifn step() {
+        x += 1;
+        return x;
+    }
+    ifn read() { return x; }
+    ifn caller(x) { return read(); }
+
+    print caller(42);
+    print "\n";
+    step();
+    print x + step();
+    print "\n";
+    print 0 && step();
+    print "\n";
+    print x;
+    print "\n";
+
+    // Calls run left to right here. The two results are 4 and 5.
+    print step() - step();
+    print "\n";
+    while step() < 7: {}
+    print x;
+    print "\n";
+
+    ifn stop() { return; }
+    ifn empty() {}
+    print stop() + empty();
+    print "\n";
+}

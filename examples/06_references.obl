@@ -1,0 +1,32 @@
+{
+    let stock[1];
+    stock[0] = 8;
+    borrow stock[0], count;
+    borrow count, view;
+    count -= 2;
+    print stock[0];
+    print "\n";
+
+    let box@;
+    box += amount;
+    borrow box->amount, destination;
+    move count, destination;
+    print view;
+    print "\n";
+    print box->amount;
+    print "\n";
+
+    // Only the direct reference to local expires. view still refers to count.
+    {
+        let local = 12;
+        borrow local, temporary;
+        count = temporary;
+        print view;
+        print "\n";
+    }
+    print count;
+    print "\n";
+    count = 5;
+    print view;
+    print "\n";
+}

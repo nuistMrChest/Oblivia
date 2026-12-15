@@ -1,0 +1,40 @@
+{
+    ifn factorial(n) {
+        if n <= 1: return 1;
+        return n * factorial(n - 1);
+    }
+    ifn add(a, b) { return a + b; }
+    ifn apply(f, x) { return f(x); }
+
+    let product = factorial;
+    borrow product, alias;
+    borrow alias, indirect;
+    print apply(indirect, 5);
+    print "\n";
+    // A single statement can be the entire body. This reference outlives the call.
+    ifn identity(value) return value;
+    let current = 9;
+    borrow current, source;
+    let result = identity(source);
+    current = (add)(factorial(3), 4);
+    print result;
+    print "\n";
+    print factorial == product;
+    print "\n";
+
+    ifn first_even(items, size) {
+        let i = 0;
+        while i < size: {
+            if items[i] % 2 == 0: return items[i];
+            i += 1;
+        }
+        return null;
+    }
+    let data[2];
+    data[0] = 3;
+    data[1] = 8;
+    print first_even(data, 2);
+    print "\n";
+    print first_even(data, 1);
+    print "\n";
+}

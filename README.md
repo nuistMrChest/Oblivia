@@ -148,6 +148,12 @@ dynamic build is recommended.
 
 ------------------------------------------------------------------------
 
+## Tests and API documentation
+
+See [Testing Oblivia](test/README.md) for the GoogleTest suite, CTest
+commands and Doxygen HTML generation. The existing Python regression suite
+runs alongside the C++ tests when Python 3 is available.
+
 ## Official Release Policy
 
 Official release binaries are provided for:

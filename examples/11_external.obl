@@ -1,0 +1,28 @@
+{
+    // Run from the repository root with python3 on PATH.
+    ofn receipt "python3" "examples/support/receipt.py" "Tea shop" "";
+    ofn broken "python3" "examples/support/receipt.py" "Tea shop" "fail";
+    ifn twice(n) { return n * 2; }
+    ifn show(lines) {
+        if lines[0] == null: {
+            print "Error: " + lines[1] + "\n";
+            return;
+        }
+        print lines[0] + ": " + lines[1] + "\n";
+        print lines[2] == "";
+        print "\n";
+    }
+    // With no input lines the helper reports a total of zero.
+    let copy = receipt;
+    let initial = copy();
+    if initial[0] == null: {
+        print initial[1];
+        print "\n";
+    }
+    else {
+        print "Empty order: " + initial[1] + "\n";
+    }
+    borrow receipt, run;
+    show(run(twice(3), "4"));
+    show(broken());
+}
