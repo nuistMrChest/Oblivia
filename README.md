@@ -76,15 +76,17 @@ cmake --build build --parallel
 ./build/oblivia examples/01_hello.obl
 ```
 
-### Windows with Visual Studio 2022
+### Windows with Visual Studio 2026
 
 Windows releases use the static MSVC runtime. Run these commands in
-PowerShell with the C++ desktop tools installed.
+PowerShell with the C++ desktop tools installed. Check that `cmake --help` lists
+`Visual Studio 18 2026`. Use a separate build directory for each Visual Studio
+version because CMake caches the generator.
 
 ```powershell
-cmake -S . -B build_windows -G "Visual Studio 17 2022" -A x64
-cmake --build build_windows --config Release --parallel
-.\build_windows\Release\oblivia.exe examples\01_hello.obl
+cmake -S . -B build_windows_vs2026 -G "Visual Studio 18 2026" -A x64
+cmake --build build_windows_vs2026 --config Release --parallel
+.\build_windows_vs2026\Release\oblivia.exe examples\01_hello.obl
 ```
 
 The example prints `Hello, Oblivia!`. To run your own program, replace
@@ -165,7 +167,7 @@ cmake --build build --parallel
 ctest --test-dir build -L unit --no-tests=error --output-on-failure
 ```
 
-For the Visual Studio build, use `ctest --test-dir build_windows -C Release -L unit --no-tests=error --output-on-failure`.
+For the Visual Studio build, use `ctest --test-dir build_windows_vs2026 -C Release -L unit --no-tests=error --output-on-failure`.
 See the [test guide](test/README.md) for individual suites and shuffled runs.
 To build only the interpreter and its core library, configure with
 `-DBUILD_TESTING=OFF`.
