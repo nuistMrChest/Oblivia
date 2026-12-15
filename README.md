@@ -28,17 +28,58 @@ statements in a block as shown above.
 Use CMake 3.24.4 or newer and a C++23 compiler. Run the commands from the
 repository root so the examples can find their support files.
 
-### Linux and macOS
+### Linux release on Alpine
+
+**Build official Linux binaries on Alpine Linux with musl and full static
+linking.** CMake's `Release` profile enables optimizations. The separate
+`OBLIVIA_STATIC_RELEASE` option enables static linking and defaults to `OFF`.
+
+On Alpine, install the build and inspection tools as root.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+apk add --no-cache build-base cmake binutils file
+```
+
+From the repository root, build and check the release executable.
+
+```sh
+cmake -S . -B build_linux \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DOBLIVIA_STATIC_RELEASE=ON \
+    -DBUILD_TESTING=OFF
+cmake --build build_linux --parallel
+strip --strip-all build_linux/oblivia
+file build_linux/oblivia
+readelf -lW build_linux/oblivia | grep INTERP
+readelf -dW build_linux/oblivia | grep NEEDED
+./build_linux/oblivia examples/01_hello.obl
+```
+
+Expect `statically linked` and `stripped` in the `file` output. Both `grep`
+commands should find no matches (exit status 1). The binary should have
+neither an ELF interpreter nor shared-library dependencies. The example
+should print `Hello, Oblivia!`.
+
+Copy or publish **`build_linux/oblivia`** after these checks. If `readelf`
+shows a loader such as `/lib/ld-musl-x86_64.so.1`, the executable requires
+musl at runtime. On a system without that loader, the shell can report
+`No such file or directory` even when the executable exists.
+
+### Local development on Linux and macOS
+
+Use a separate build directory for development and tests.
+
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DOBLIVIA_STATIC_RELEASE=OFF
 cmake --build build --parallel
 ./build/oblivia examples/01_hello.obl
 ```
 
 ### Windows with Visual Studio 2022
 
-Run these commands in PowerShell with the C++ desktop tools installed.
+Windows releases use the static MSVC runtime. Run these commands in
+PowerShell with the C++ desktop tools installed.
 
 ```powershell
 cmake -S . -B build_windows -G "Visual Studio 17 2022" -A x64
@@ -46,7 +87,7 @@ cmake --build build_windows --config Release --parallel
 .\build_windows\Release\oblivia.exe examples\01_hello.obl
 ```
 
-Both commands print `Hello, Oblivia!`. To run your own program, replace
+The example prints `Hello, Oblivia!`. To run your own program, replace
 the example path with the path to your `.obl` file.
 
 ### Interactive mode
@@ -140,20 +181,6 @@ cmake --build build --target api_docs
 Open `build/api/html/index.html` in a browser. For the design of function
 calls, references and process communication, see the
 [implementation notes in Chinese](docs/function-plan.md).
-
-## Release builds
-
-Official releases target Linux and Windows. Windows builds use the static
-MSVC runtime. Linux releases are fully static and built on Alpine Linux
-with musl. Use the default dynamic build on glibc-based Linux and macOS.
-
-To build the static Linux executable on Alpine, run the following commands.
-
-```sh
-cmake -S . -B build_linux -DCMAKE_BUILD_TYPE=Release \
-    -DOBLIVIA_STATIC_RELEASE=ON -DBUILD_TESTING=OFF
-cmake --build build_linux --parallel
-```
 
 ## License
 
