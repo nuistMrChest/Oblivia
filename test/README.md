@@ -10,8 +10,12 @@ cmake --build build
 ctest --test-dir build -L unit --no-tests=error --output-on-failure
 ```
 
-Omit `-L unit` to run the Python regression suite in [tests/](../tests/)
-as well, when Python 3 is available. Multi-configuration generators need the
+The `unit` label selects the GoogleTest cases. When Python 3 is available,
+CMake also registers a separate `functions` test that expects
+`tests/functions.py`. This checkout does not include that script, so an
+unfiltered CTest run can fail even when every GoogleTest case passes.
+
+Multi-configuration generators need the
 matching build configuration, for example `--config Release` for the build
 and `-C Release` for CTest.
 

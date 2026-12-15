@@ -1,173 +1,160 @@
 # Oblivia
 
-![logo](./logo.png)
+![Oblivia logo](logo.png)
 
-Oblivia is a lightweight interpreted scripting language with a
-statement-oriented execution model.
+Oblivia is a lightweight, dynamically typed scripting language with a C++23
+interpreter. Run a file, try statements in the REPL, or call an external
+program using the same syntax as an Oblivia function.
 
-This repository contains the release version of the Oblivia interpreter.
+[Language guide](docs/language.md) · [11 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
 
-Repository: https://github.com/nuistMrChest/Oblivia_release
+```text
+{
+    ifn factorial(n) {
+        if n <= 1: return 1;
+        return n * factorial(n - 1);
+    }
 
-------------------------------------------------------------------------
-
-## Current Version Status
-
-Working components:
-
--   File interpreter
--   REPL (interactive mode)
-
-### Supported Types
-
--   `number`
--   `string`
--   `array`
--   `reference`
--   `object`
--   `null`
--   `function`
-
-------------------------------------------------------------------------
-
-## Supported Statements
-
--   `let`
--   `print`
--   `scan`
--   `if`
--   `else`
--   `while`
--   `execute`
--   `borrow`
--   `move`
--   `include`
--   `ifn`, `ofn`, `return`
--   block statements `{ ... }`
--   expression statements
-
-------------------------------------------------------------------------
-
-## REPL Commands
-
--   `/help`
--   `/exit`
--   `/list_variables`
--   `/scope`
--   `/scope_up`
--   `/scope_down`
-
-------------------------------------------------------------------------
-
-## Usage
-
-### Run a file
-
-    oblivia program.obl
-
-### Start REPL
-
-    oblivia
-
-------------------------------------------------------------------------
-
-## Build
-
-### Requirements
-
--   C++23 compatible compiler
--   CMake 3.24.4+
-
-------------------------------------------------------------------------
-
-## Linux
-
-### Default Build (Dynamic - glibc)
-
-``` bash
-cmake -B build_test -DCMAKE_BUILD_TYPE=Release
-cmake --build build_test
+    print factorial(5);
+    print "\n";
+}
 ```
 
-This builds a dynamically linked binary using your system's glibc.
+This prints `120`. A main file contains one statement. Wrap multiple
+statements in a block as shown above.
 
-------------------------------------------------------------------------
+## Quick start
 
-### Static Release Build (Alpine Recommended)
+Use CMake 3.24.4 or newer and a C++23 compiler. Run the commands from the
+repository root so the examples can find their support files.
 
-⚠️ Fully static builds are officially supported only on **Alpine Linux
-(musl)**.\
-Building fully static binaries on glibc-based systems (Fedora, Ubuntu,
-etc.) is not recommended.
+### Linux and macOS
 
-``` bash
-cmake -B build_linux \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DOBLIVIA_STATIC_RELEASE=ON
-
-cmake --build build_linux
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/oblivia examples/01_hello.obl
 ```
 
-Official release binaries are built on Alpine Linux using musl and are
-fully static. They should run on most modern Linux distributions without
-additional runtime dependencies.
+### Windows with Visual Studio 2022
 
-------------------------------------------------------------------------
+Run these commands in PowerShell with the C++ desktop tools installed.
 
-## Windows (MSVC)
-
-### Requirements
-
--   Visual Studio 2022 or newer
--   CMake 3.24+
-
-``` powershell
-cmake -B build_windows -DCMAKE_BUILD_TYPE=Release
-cmake --build build_windows --config Release
+```powershell
+cmake -S . -B build_windows -G "Visual Studio 17 2022" -A x64
+cmake --build build_windows --config Release --parallel
+.\build_windows\Release\oblivia.exe examples\01_hello.obl
 ```
 
-On Windows, the MSVC runtime is linked statically by default, producing
-a standalone executable without requiring the VC++ redistributable.
+Both commands print `Hello, Oblivia!`. To run your own program, replace
+the example path with the path to your `.obl` file.
 
-------------------------------------------------------------------------
+### Interactive mode
 
-## macOS
+Start the executable without a file argument. Enter one complete statement
+per line. The REPL preserves variables and functions between lines and
+prints an execution status after each statement.
 
-### Requirements
-
--   Xcode 14+ (or Clang with C++23 support)
--   CMake 3.24+
-
-``` bash
-cmake -B build_macos -DCMAKE_BUILD_TYPE=Release
-cmake --build build_macos
+```text
+let price = 4;
+ifn subtotal(quantity) { return price * quantity; }
+print subtotal(3);
 ```
 
-Static release builds are not officially supported on macOS. The default
-dynamic build is recommended.
+The last statement prints `12` followed by `Success`. Use `/help` for
+commands, `/list_variables` to inspect bindings and `/exit` to quit.
+Try `/scope`, `/scope_up` and `/scope_down` to explore nested scopes.
 
-------------------------------------------------------------------------
+## Explore the language
 
-## Tests and API documentation
+| Topic | What to try | Example |
+| --- | --- | --- |
+| Values | Declare variables with `let`, concatenate strings and compare against `null` | [Values](examples/02_values.obl) |
+| Expressions | Group arithmetic, combine comparisons and update values with compound assignments | [Operators](examples/03_operators.obl) |
+| Control flow | Use `if`, `else`, `while`, `break` and `continue` | [Control flow](examples/04_control_flow.obl) |
+| Containers | Index fixed-length arrays and add named fields to objects | [Arrays and objects](examples/05_containers.obl) |
+| References | Use `borrow` and `move`, then see what happens when a target goes out of scope | [References](examples/06_references.obl) |
+| Functions | Define recursive functions with `ifn`, pass functions as arguments and `return` early | [Functions](examples/07_functions.obl) |
+| Evaluation | Observe dynamic scope and how calls affect other operands | [Call order](examples/08_call_order.obl) |
+| Input | Read whole lines as strings with `scan` and write values with `print` | [Interactive input](examples/09_scan.obl) |
+| Source code | Load definitions with `include` and evaluate a statement with `execute` | [Include and execute](examples/10_include_execute.obl) |
+| Processes | Declare an external function with `ofn` and handle a failed process | [External programs](examples/11_external.obl) |
 
-See [Testing Oblivia](test/README.md) for the GoogleTest suite, CTest
-commands and Doxygen HTML generation. The existing Python regression suite
-runs alongside the C++ tests when Python 3 is available.
+## Calling an external program
 
-## Official Release Policy
+An `ofn` declaration fixes the executable and startup arguments. Each call
+starts a new process, writes one line per argument to stdin, closes stdin
+and waits for the program to finish.
 
-Official release binaries are provided for:
+This example uses the bundled [receipt helper](examples/support/receipt.py).
+It requires Python 3 on `PATH`. Change `"python3"` to `"python"` if needed.
 
--   Linux (Alpine-based fully static build)
--   Windows (MSVC static runtime build)
+```text
+{
+    ofn receipt "python3" "examples/support/receipt.py" "Tea shop" "";
+    let lines = receipt(6, "4");
+    if lines[0] == null: print lines[1];
+    else print lines[0] + ": " + lines[1] + "\n";
+}
+```
 
-Other platforms may build successfully, but are not officially supported
-for static release.
+The helper receives `6` and `4` on separate lines. The script prints
+`Tea shop: 10`. Output lines remain strings, including numeric text.
+On failure, the result contains `null` followed by a diagnostic string.
 
+The helper always emits a line on success. Other programs may return an
+empty array when stdout is empty, so only index the first element when
+the output contract guarantees one. See the [external function rules](docs/language.md#external-functions)
+for accepted input types and error handling.
 
------------------------------------------------------------------------
+Run only trusted scripts. `include`, `execute` and `ofn` can run code with
+the interpreter's permissions.
+
+## Development
+
+### Unit tests
+
+Install GoogleTest before configuring the build. On Debian the package is
+`libgtest-dev`. The tests link against the same `oblivia_core` library as the
+interpreter. Process tests use a compiled helper and run without Python.
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build -L unit --no-tests=error --output-on-failure
+```
+
+For the Visual Studio build, use `ctest --test-dir build_windows -C Release -L unit --no-tests=error --output-on-failure`.
+See the [test guide](test/README.md) for individual suites and shuffled runs.
+To build only the interpreter and its core library, configure with
+`-DBUILD_TESTING=OFF`.
+
+### C++ API documentation
+
+Install Doxygen and rerun CMake configuration to enable the `api_docs` target.
+
+```sh
+cmake --build build --target api_docs
+```
+
+Open `build/api/html/index.html` in a browser. For the design of function
+calls, references and process communication, see the
+[implementation notes in Chinese](docs/function-plan.md).
+
+## Release builds
+
+Official releases target Linux and Windows. Windows builds use the static
+MSVC runtime. Linux releases are fully static and built on Alpine Linux
+with musl. Use the default dynamic build on glibc-based Linux and macOS.
+
+To build the static Linux executable on Alpine, run the following commands.
+
+```sh
+cmake -S . -B build_linux -DCMAKE_BUILD_TYPE=Release \
+    -DOBLIVIA_STATIC_RELEASE=ON -DBUILD_TESTING=OFF
+cmake --build build_linux --parallel
+```
 
 ## License
 
-MIT License\
-See the LICENSE file for details.
+Oblivia is distributed under the [MIT License](LICENSE).
