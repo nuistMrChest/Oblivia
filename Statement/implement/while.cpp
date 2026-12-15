@@ -50,24 +50,29 @@ bool While::isLegal(const Tokens &t)
 
 Situation While::execute(Expression &ret, ExecuteResult &result, bool included)
 {
-    ExecuteResult er;
-    Situation es = j.calculate();
-    if (es != Situation::Success)
-        return es;
-    bool jb;
-    j.getBool(jb);
-    while (jb)
+    result = ExecuteResult::Other;
+    while (true)
     {
-        // !function! 向外传递执行错误和 Return，避免把函数返回当作普通循环结束。
-        d->execute(ret, er);
-        if (er == ExecuteResult::EndLoop || er == ExecuteResult::Return)
-            break;
-        es = j.calculate();
-        if (es != Situation::Success)
-            return es;
-        j.getBool(jb);
+        auto status = j.calculate();
+        if (status != Situation::Success)
+            return status;
+        bool run;
+        status = j.getBool(run);
+        if (status != Situation::Success || !run)
+            return status;
+        ScopeGuard guard(scope_level + 1);
+        ExecuteResult signal = ExecuteResult::Other;
+        status = d->execute(ret, signal);
+        if (status != Situation::Success)
+            return status;
+        if (signal == ExecuteResult::Return)
+        {
+            result = signal;
+            return status;
+        }
+        if (signal == ExecuteResult::EndLoop)
+            return status;
     }
-    return Situation::Success;
 }
 
 Situation While::build()

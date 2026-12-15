@@ -16,6 +16,8 @@ std::ostream &operator<<(std::ostream &os, const TokenType &a)
 {
     switch (a)
     {
+    case TokenType::NullLiteral:
+        return os << "NullLiteral";
     case TokenType::Null:
         os << "Null";
         break;
@@ -166,7 +168,7 @@ Situation tokenize(Words &r, const std::string &a)
     Words final_res;
     while (!res.empty())
     {
-        if (isBracketChar(res[0][0]) || (res[0].length() >= 2 && res[0][1] == '!'))
+        if (isCommaChar(res[0][0]) || isBracketChar(res[0][0]) || (res[0].length() >= 2 && res[0][1] == '!'))
             while (!res[0].empty())
             {
                 std::string tmp_str;
@@ -248,6 +250,7 @@ Situation tokenize(Words &r, const std::string &a)
     return Situation::Success;
 }
 
+static Situation foldCalls(Tokens &out, const Tokens &input);
 Situation processToken(Tokens &r, const Words &a)
 {
     Tokens tmpT;
@@ -299,29 +302,6 @@ Situation processToken(Tokens &r, const Words &a)
         else
             tmp.type = TokenType::Null;
         tmpT.push_back(tmp);
-    }
-    bool in_ind = false;
-    for (auto it = tmpT.begin(); it != tmpT.end(); it++)
-    {
-        if (in_ind && it->str == "]")
-        {
-            in_ind = false;
-            it->str = ")";
-            it->type = TokenType::Paren;
-        }
-        if (!(it == tmpT.begin() || ((it - 1)->type == TokenType::At || (it - 1)->type == TokenType::Caret)))
-            if (it->str == "[")
-            {
-                in_ind = true;
-                it->str = "(";
-                it->type = TokenType::Paren;
-                Token sharp;
-                sharp.str = "#";
-                sharp.type = TokenType::Operator;
-                sharp.as.v = Operator::ElementIndexing;
-                it = tmpT.insert(it, sharp);
-                it++;
-            }
     }
     for (size_t i = 0; i < tmpT.size(); i++)
     {
@@ -395,6 +375,7 @@ Situation processToken(Tokens &r, const Words &a)
             }
 
             tmpT[j].as.v = String(tmpT[j].str);
+            tmpT[j].str = "\"" + tmpS + "\"";
 
             tmpT.erase(tmpT.begin() + start, tmpT.begin() + j);
             i = start + 1;
@@ -405,7 +386,7 @@ Situation processToken(Tokens &r, const Words &a)
 
     for (size_t i = 0; i < tmpT.size(); i++)
     {
-        if (tmpT[i].str.length() >= 1)
+        if (tmpT[i].type != TokenType::String && tmpT[i].str.length() >= 1)
         {
             for (size_t j = 0; j < tmpT[i].str.size(); j++)
             {
@@ -461,7 +442,14 @@ Situation processToken(Tokens &r, const Words &a)
                         }
                     }
                 }
-                else if (tmpT[i].str[0] == '#')
+                else if (tmpT[i].str[0] == '#' && (i == 0 || [&] {
+                             size_t prev = i;
+                             while (prev && tmpT[prev - 1].type == TokenType::Space)
+                                 --prev;
+                             return prev == 0 || tmpT[prev - 1].type == TokenType::LineBreak ||
+                                    tmpT[prev - 1].type == TokenType::SemiColon ||
+                                    tmpT[prev - 1].type == TokenType::Brace;
+                         }()))
                 {
                     tmpT[i].str.erase(tmpT[i].str.begin() + j, tmpT[i].str.end());
                     if (i + 1 < tmpT.size())
@@ -474,19 +462,43 @@ Situation processToken(Tokens &r, const Words &a)
 
     for (size_t i = 0; i < tmpT.size(); i++)
         if (isOperator(tmpT[i].str))
+        {
             tmpT[i].type = TokenType::Operator;
+            tmpT[i].as.v = toOperator(tmpT[i].str);
+        }
+        else if (tmpT[i].str == "null")
+            tmpT[i].type = TokenType::NullLiteral;
 
     tmpT.erase(
         std::remove_if(tmpT.begin(), tmpT.end(),
                        [](const Token &a) { return a.str == "" || a.str == " " || a.type == TokenType::LineBreak; }),
         tmpT.end());
 
-    //        for(size_t i=0;i<tmpT.size();i++)
-    //            std::cout<<tmpT[i].type<<":"<<tmpT[i].str<<"\n";
-
-    // !function! 在输出前折叠调用，跳过 ifn 声明头和普通分组，保留调用行号。
-    r = std::move(tmpT);
-    return Situation::Success;
+    int in_ind = 0;
+    for (auto it = tmpT.begin(); it != tmpT.end(); it++)
+    {
+        if (in_ind && it->str == "]")
+        {
+            --in_ind;
+            it->str = ")";
+            it->type = TokenType::Paren;
+        }
+        if (!(it == tmpT.begin() || ((it - 1)->type == TokenType::At || (it - 1)->type == TokenType::Caret)))
+            if (it->str == "[")
+            {
+                ++in_ind;
+                it->str = "(";
+                it->type = TokenType::Paren;
+                Token sharp;
+                sharp.str = "#";
+                sharp.type = TokenType::Operator;
+                sharp.as.v = Operator::ElementIndexing;
+                it = tmpT.insert(it, sharp);
+                it++;
+            }
+    }
+    r.clear();
+    return foldCalls(r, tmpT);
 }
 
 Token::Token()
@@ -620,33 +632,100 @@ Situation processLiteral(Tokens &r, const Tokens &a)
     return Situation::Success;
 }
 
-Situation processFunctionCall(Token &r, const Tokens &a)
+static Situation foldCalls(Tokens &out, const Tokens &input)
 {
-    // !function! 先检查长度和括号，再按顶层逗号切分并递归解析实参，保留末项，允许零参。
-    if (a.size() < 3 && a[0].type != TokenType::Identifier && a[1].str != "(" && a[a.size() - 1].str != ")")
-        return Situation::BadFunctionCall;
-    Tokens buf;
-    r.type = TokenType::FunctionCall;
-    // !function! 先将 FunctionCall 写入 variant，再通过 fc() 访问。
-    r.as.fc() = FunctionCall();
-    r.as.fc().name = a[0].str;
-    for (size_t i = 2; i < a.size() - 1; i++)
+    for (size_t i = 0; i < input.size(); ++i)
     {
-        if (a[i].type == TokenType::Comma)
+        if (input[i].str == ")")
+            return Situation::UnpairedParen;
+        if (input[i].str != "(")
         {
-            if (!isExpression(buf))
-                return Situation::BadArgument;
-            r.as.fc().arguments.push_back(Expression(buf, 0));
-            buf.clear();
+            out.push_back(input[i]);
+            continue;
+        }
+        size_t end = i + 1;
+        int depth = 1;
+        for (; end < input.size(); ++end)
+        {
+            if (input[end].str == "(")
+                ++depth;
+            if (input[end].str == ")" && --depth == 0)
+                break;
+        }
+        if (end == input.size())
+            return Situation::UnpairedParen;
+        bool declaration = out.size() >= 2 && out[out.size() - 2].str == "ifn";
+        bool call =
+            !declaration && !out.empty() &&
+            ((out.back().type == TokenType::Identifier && !isKeyWord(out.back().str)) || out.back().str == ")" ||
+             out.back().type == TokenType::NullLiteral || out.back().type == TokenType::FunctionCall);
+        if (!call)
+        {
+            out.push_back(input[i]);
+            auto status = foldCalls(out, Tokens(input.begin() + i + 1, input.begin() + end));
+            if (status != Situation::Success)
+                return status;
+            out.push_back(input[end]);
         }
         else
         {
-            buf.push_back(a[i]);
-            if (i + 1 < a.size() - 1 && a[i].type == TokenType::Identifier && a[i + 1].str == "(")
+            size_t start = out.size() - 1;
+            if (out[start].str == ")")
             {
-                Tokens call;
+                int balance = 1;
+                while (start > 0 && balance)
+                {
+                    --start;
+                    if (out[start].str == ")")
+                        ++balance;
+                    if (out[start].str == "(")
+                        --balance;
+                }
+                if (balance)
+                    return Situation::UnpairedParen;
             }
+            while (start >= 2 && (out[start - 1].str == "->" || out[start - 1].str == "#"))
+                start -= 2;
+            Tokens target(out.begin() + start, out.end());
+            if (!isExpression(target))
+                return Situation::BadFunctionCall;
+            FunctionCall fn;
+            fn.target = std::make_shared<Expression>(target, 0);
+            Token folded(target.front().line);
+            folded.type = TokenType::FunctionCall;
+            // Length prefixes preserve token boundaries for function equality.
+            auto append = [&](const Token &t) {
+                folded.str += std::to_string(int(t.type)) + ":" + std::to_string(t.str.size()) + ":" + t.str;
+            };
+            for (auto &t : target)
+                append(t);
+            for (size_t k = i; k <= end; ++k)
+                append(input[k]);
+            out.resize(start);
+            size_t begin = i + 1;
+            depth = 0;
+            for (size_t k = begin; k <= end && i + 1 != end; ++k)
+            {
+                if (k == end || (input[k].type == TokenType::Comma && depth == 0))
+                {
+                    Tokens arg;
+                    auto status = foldCalls(arg, Tokens(input.begin() + begin, input.begin() + k));
+                    if (status != Situation::Success)
+                        return status;
+                    if (!isExpression(arg))
+                        return Situation::BadArgument;
+                    fn.arguments.emplace_back(arg, 0);
+                    begin = k + 1;
+                }
+                else if (input[k].str == "(")
+                    ++depth;
+                else if (input[k].str == ")")
+                    --depth;
+            }
+            folded.as.v = fn;
+            out.push_back(folded);
         }
+        i = end;
     }
     return Situation::Success;
 }

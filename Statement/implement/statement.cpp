@@ -35,6 +35,8 @@ std::ostream &operator<<(std::ostream &os, const StatementType &a)
     case StatementType::Block:
         os << "Block";
         break;
+    case StatementType::OFn:
+        return os << "OFn";
     case StatementType::IFn:
         os << "IFn";
         break;
@@ -86,6 +88,8 @@ StatementType getStateType(const Tokens &a)
         return StatementType::Else;
     else if (a[0].str == "while")
         return StatementType::While;
+    else if (a[0].str == "ofn")
+        return StatementType::OFn;
     else if (a[0].str == "ifn")
         return StatementType::IFn;
     else if (a[0].str == "break")
@@ -137,20 +141,33 @@ Situation buildStatement(std::unique_ptr<Statement> &r, size_t l, const Tokens &
         r = std::make_unique<Scan>(l, t);
         break;
     case StatementType::If:
-        r = std::make_unique<If>(l, t);
-        break;
+        r = std::make_unique<If>();
+        r->tokens = t;
+        r->scope_level = l;
+        return r->build();
     case StatementType::Else:
-        r = std::make_unique<Else>(l, t);
-        break;
+        r = std::make_unique<Else>();
+        r->tokens = t;
+        r->scope_level = l;
+        return r->build();
     case StatementType::While:
-        r = std::make_unique<While>(l, t);
-        break;
+        r = std::make_unique<While>();
+        r->tokens = t;
+        r->scope_level = l;
+        return r->build();
     case StatementType::Block:
-        r = std::make_unique<Block>(l, t);
-        break;
+        r = std::make_unique<Block>();
+        r->tokens = t;
+        r->scope_level = l;
+        return r->build();
     case StatementType::IFn:
-        r = std::make_unique<IFn>(l, t);
-        break;
+        r = std::make_unique<IFn>();
+        r->scope_level = l;
+        r->tokens = t;
+        return r->build();
+    case StatementType::OFn:
+        r = std::make_unique<OFn>(l, t);
+        return r->build();
     case StatementType::Break:
         r = std::make_unique<Break>(l, t);
         break;
@@ -180,9 +197,44 @@ Situation buildStatement(std::unique_ptr<Statement> &r, size_t l, const Tokens &
 
 bool isStatement(const Tokens &t)
 {
-    return (Expr::isLegal(t) || Let::isLegal(t) || Print::isLegal(t) || Scan::isLegal(t) || Block::isLegal(t) ||
-            If::isLegal(t) || Else::isLegal(t) || While::isLegal(t) || Break::isLegal(t) || Continue::isLegal(t) ||
-            Execute::isLegal(t) || Move::isLegal(t) || Borrow::isLegal(t) || Include::isLegal(t) || IFn::isLegal(t) ||
-            Return::isLegal(t));
+    switch (getStateType(t))
+    {
+    case StatementType::Expr:
+        return Expr::isLegal(t);
+    case StatementType::Let:
+        return Let::isLegal(t);
+    case StatementType::Print:
+        return Print::isLegal(t);
+    case StatementType::Scan:
+        return Scan::isLegal(t);
+    case StatementType::If:
+        return If::isLegal(t);
+    case StatementType::Else:
+        return Else::isLegal(t);
+    case StatementType::While:
+        return While::isLegal(t);
+    case StatementType::Block:
+        return Block::isLegal(t);
+    case StatementType::IFn:
+        return IFn::isLegal(t);
+    case StatementType::OFn:
+        return OFn::isLegal(t);
+    case StatementType::Break:
+        return Break::isLegal(t);
+    case StatementType::Continue:
+        return Continue::isLegal(t);
+    case StatementType::Execute:
+        return Execute::isLegal(t);
+    case StatementType::Borrow:
+        return Borrow::isLegal(t);
+    case StatementType::Move:
+        return Move::isLegal(t);
+    case StatementType::Include:
+        return Include::isLegal(t);
+    case StatementType::Return:
+        return Return::isLegal(t);
+    default:
+        return false;
+    }
 }
 } // namespace Oblivia

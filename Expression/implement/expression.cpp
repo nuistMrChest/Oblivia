@@ -4,105 +4,76 @@
 #include "../../Statement/statement.h"
 #include "../../Tokenize/tokenize.h"
 #include "../../TypeSystem/type_system.h"
-#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <stack>
+#include <unordered_set>
 
 #include <iostream>
 
 namespace Oblivia
 {
-Number zero(0);
-
 bool isValue(const Token &a)
 {
-    return a.type == TokenType::Number || a.type == TokenType::String || a.type == TokenType::Variable ||
-           a.type == TokenType::ArrayElement || a.type == TokenType::ObjectAttribute ||
-           a.type == TokenType::Identifier || a.type == TokenType::FunctionCall || a.type == TokenType::Reference;
+    switch (a.type)
+    {
+    case TokenType::Number:
+    case TokenType::String:
+    case TokenType::NullLiteral:
+    case TokenType::Identifier:
+    case TokenType::FunctionCall:
+    case TokenType::Variable:
+    case TokenType::ArrayElement:
+    case TokenType::ObjectAttribute:
+    case TokenType::Object:
+    case TokenType::Array:
+    case TokenType::Value:
+        return true;
+    default:
+        return false;
+    }
 }
 
 bool isExpression(const Tokens &a)
 {
-    Tokens b = a;
-    b.erase(std::remove_if(b.begin(), b.end(), [](const Token &a) { return a.str == "!"; }), b.end());
-
-    for (size_t i = 0; i < b.size(); i++)
+    bool operand = true;
+    int depth = 0;
+    for (const auto &t : a)
     {
-        if (b[i].type == TokenType::Identifier && i + 1 < b.size() && b[i + 1].str == "(")
+        if (isValue(t))
         {
-            while (i + 1 < b.size() && b[i + 1].str != ")")
-                b.erase(b.begin() + i + 1);
-            b.erase(b.begin() + i + 1);
+            if (!operand)
+                return false;
+            operand = false;
         }
-        if (b[i].str == "[")
-            b[i].type = TokenType::Operator;
-        if (b[i].str == "]")
-            b.erase(b.begin() + i);
-        if (b[i].type == TokenType::Arrow)
-            b[i].type = TokenType::Operator;
-    }
-
-    Token front;
-    front.str = "(";
-    front.type = TokenType::Paren;
-
-    Token back;
-    back.str = ")";
-    back.type = TokenType::Paren;
-
-    b.insert(b.begin(), front);
-    b.push_back(back);
-
-    std::stack<Token> stk;
-
-    for (size_t i = 0; i < b.size(); i++)
-    {
-        if (b[i].type == TokenType::FunctionCall || b[i].type == TokenType::Reference ||
-            b[i].type == TokenType::String || b[i].type == TokenType::Number || b[i].type == TokenType::Operator ||
-            b[i].type == TokenType::Identifier || b[i].str == "(")
-            stk.push(b[i]);
-        else if (b[i].str == ")")
+        else if (t.type == TokenType::Paren && t.str == "(")
         {
-            if (!isValue(stk.top()))
+            if (!operand)
                 return false;
-            TokenType type = TokenType::Null;
-            TokenType last_type = TokenType::Null;
-            int count = 0;
-            while (stk.top().str != "(")
-            {
-                count++;
-                if (isValue(stk.top()))
-                    type = TokenType::Value;
-                else if (stk.top().type == TokenType::Operator)
-                    type = TokenType::Operator;
-                if (type == last_type)
-                    return false;
-                last_type = type;
-                stk.pop();
-            }
-            if (count % 2 == 0)
+            ++depth;
+        }
+        else if (t.type == TokenType::Paren && t.str == ")")
+        {
+            if (operand || --depth < 0)
                 return false;
-            stk.pop();
-            Token tmp;
-            tmp.type = TokenType::Number;
-            stk.push(tmp);
+        }
+        else if (t.type == TokenType::Operator)
+        {
+            if (operand != (getArity(t.as.ope()) == 1))
+                return false;
+            operand = true;
         }
         else
             return false;
     }
-
-    for (size_t i = 0; i < a.size(); i++)
-        if (a[i].str == "!" && i + 1 < a.size() &&
-            !(a[i + 1].type == TokenType::Number || a[i + 1].type == TokenType::FunctionCall ||
-              a[i + 1].type == TokenType::Identifier || a[i + 1].str == "!" || a[i + 1].str == "("))
-            return false;
-    return true;
+    return !operand && depth == 0;
 }
 
 Expression::Expression(const Tokens &a, size_t l) : t(a), need_calculatable(false), scope_level(l)
 {
 }
 
-Expression::Expression() : t(Tokens()), need_calculatable(false)
+Expression::Expression() : t(Tokens()), need_calculatable(false), scope_level(0)
 {
 }
 
@@ -120,562 +91,165 @@ const Expression &Expression::operator=(const Expression &a)
     this->t = a.t;
     this->need_calculatable = a.need_calculatable;
     this->scope_level = a.scope_level;
-    return a;
+    return *this;
 }
 
-const Number &toNumber(Token &a, size_t l)
+static ValueType *location(const Token &a, size_t level)
 {
+    if (a.slot)
+        return a.slot->ref;
     switch (a.type)
     {
-    case TokenType::Identifier: {
-        for (size_t i = l; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->calculatable)
-                    return Variable::variables[tmp]->getNumber();
-                else
-                    return zero;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().calculatable)
-            return a.as.var().getNumber();
-        else
-            return zero;
-        break;
-    }
-    case TokenType::FunctionCall: {
-        if (a.as.var().calculatable)
-            return a.as.fc().getNumber();
-        else
-            return zero;
-        break;
-    }
-    case TokenType::ArrayElement: {
-        if (a.as.ele().calculatable)
-            return a.as.ele().getNumber();
-        else
-            return zero;
-        break;
-    }
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().calculatable)
-            return a.as.att().getNumber();
-        else
-            return zero;
-        break;
-    }
-    case TokenType::Number: {
-        if (a.as.num().calculatable)
-            return a.as.num().getNumber();
-        else
-            return zero;
-        break;
-    }
-    case TokenType::Reference: {
-        if (a.as.ref().calculatable)
-            return a.as.ref().getNumber();
-        else
-            return zero;
-        break;
-    }
-    }
-    return zero;
-}
-
-bool getCal(const Token &a, size_t l)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = l; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                return Variable::variables[tmp]->calculatable;
-            }
-        }
-        break;
-    }
+    case TokenType::Identifier:
+        if (auto v = Variable::find(a.str, level))
+            return &v->as;
+        return nullptr;
     case TokenType::Variable:
-        return a.as.var().calculatable;
-        break;
+        return &std::get<Variable *>(a.as.v)->as;
     case TokenType::ArrayElement:
-        return a.as.ele().calculatable;
-        break;
+        return &std::get<ArrayElement *>(a.as.v)->as;
     case TokenType::ObjectAttribute:
-        return a.as.att().calculatable;
-        break;
-    case TokenType::Number:
-        return a.as.num().calculatable;
-        break;
-    case TokenType::Reference:
-        return a.as.ref().calculatable;
-        break;
+        return &std::get<Attribute *>(a.as.v)->as;
+    case TokenType::Value:
+        return &a.storage->as;
     default:
-        return false;
+        return nullptr;
     }
-    return false;
 }
 
-bool assignable(const Token &a, size_t l)
+ValueType *resolve(ValueType *v)
 {
-    switch (a.type)
+    std::unordered_set<ValueType *> seen;
+    while (v && *v->holderType == Type::Reference)
     {
-    case TokenType::Identifier: {
-        for (size_t i = l; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                return true;
-            }
-        }
-        break;
+        if (!seen.insert(v).second)
+            return nullptr;
+        v = v->Ref().ref;
     }
-    case TokenType::Variable:
-    case TokenType::ArrayElement:
-    case TokenType::ObjectAttribute:
-        return true;
-        break;
-    case TokenType::Reference:
-        return true;
-        break;
-    default:
-        return false;
-    }
-    return false;
+    return v;
 }
-
-bool assigner(const Token &a, size_t l)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = l; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-                return true;
-        }
-        break;
-    }
-    case TokenType::ArrayElement:
-    case TokenType::ObjectAttribute:
-    case TokenType::Variable:
-        return true;
-    case TokenType::Number:
-        return true;
-    case TokenType::String:
-        return true;
-    case TokenType::Reference:
-        return true;
-    default:
-        return false;
-    }
-    return false;
-}
-
-ValueType getValueType(const Token &a, size_t level)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->type == Type::Reference)
-                    return *(Variable::variables[tmp]->as.Ref().ref);
-                return Variable::variables[tmp]->as;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().type == Type::Reference)
-            return *(a.as.var().as.Ref().ref);
-        return a.as.var().as;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        if (a.as.ele().type == Type::Reference)
-            return *(a.as.ele().as.Ref().ref);
-        return a.as.ele().as;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().type == Type::Reference)
-            return *(a.as.att().as.Ref().ref);
-        return a.as.att().as;
-    }
-    break;
-    case TokenType::Number: {
-        ValueType tmp;
-        tmp.v = a.as.num();
-        return tmp;
-    }
-    case TokenType::String: {
-        ValueType tmp;
-        tmp.v = std::make_unique<String>(a.as.str());
-        return tmp;
-    }
-    case TokenType::Reference: {
-        return *(a.as.ref().ref);
-    }
-    case TokenType::Object: {
-        ValueType tmp;
-        tmp.v = std::make_unique<Object>(a.as.obj());
-        return tmp;
-    }
-    default: {
-        ValueType tmp;
-        tmp.v = Number(0);
-        return tmp;
-    }
-    }
-    ValueType tmp;
-    tmp.v = Number(0);
-    return tmp;
-}
-
-ValueType getTrueValueType(const Token &a, size_t level)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                return Variable::variables[tmp]->as;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        return a.as.var().as;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        return a.as.ele().as;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        return a.as.att().as;
-    }
-    break;
-    case TokenType::Number: {
-        ValueType tmp;
-        tmp.v = a.as.num();
-        return tmp;
-    }
-    case TokenType::String: {
-        ValueType tmp;
-        tmp.v = std::make_unique<String>(a.as.str());
-        return tmp;
-    }
-    case TokenType::Reference: {
-        ValueType tmp;
-        tmp.v = std::make_unique<Reference>(a.as.ref());
-        return tmp;
-    }
-    case TokenType::Object: {
-        ValueType tmp;
-        tmp.v = std::make_unique<Object>(a.as.obj());
-        return tmp;
-    }
-    default: {
-        ValueType tmp;
-        tmp.v = Number(0);
-        return tmp;
-    }
-    }
-    ValueType tmp;
-    tmp.v = Number(0);
-    return tmp;
-}
-
-ValueType Na;
 
 ValueType &getValueTypeRef(Token &a, size_t level)
 {
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->type == Type::Reference)
-                    return *(Variable::variables[tmp]->as.Ref().ref);
-                return Variable::variables[tmp]->as;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().type == Type::Reference)
-            return *(a.as.var().as.Ref().ref);
-        return a.as.var().as;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        if (a.as.ele().type == Type::Reference)
-            return *(a.as.ele().as.Ref().ref);
-        return a.as.ele().as;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().type == Type::Reference)
-            return *(a.as.att().as.Ref().ref);
-        return a.as.att().as;
-    }
-    break;
-    case TokenType::Reference:
-        return *(a.as.ref().ref);
-        break;
-    default: {
-        Na.v = Number(0);
-        return Na;
-    }
-    }
-    Na.v = Number(0);
-    return Na;
+    return *location(a, level);
+}
+
+Type &getTypeRef(Token &a, size_t level)
+{
+    return *location(a, level)->holderType;
 }
 
 ValueType &getTrueValueTypeRef(Token &a, size_t level)
 {
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                return Variable::variables[tmp]->as;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        return a.as.var().as;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        return a.as.ele().as;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        return a.as.att().as;
-    }
-    break;
-    default: {
-        Na.v = Number(0);
-        return Na;
-    }
-    }
-    Na.v = Number(0);
-    return Na;
-}
-
-Type getType(const Token &a, size_t level)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->type == Type::Reference)
-                    return *(Variable::variables[tmp]->as.Ref().ref_type);
-                return Variable::variables[tmp]->getType();
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().type == Type::Reference)
-            return *(a.as.var().as.Ref().ref_type);
-        return a.as.var().getType();
-    }
-    break;
-    case TokenType::ArrayElement: {
-        if (a.as.ele().type == Type::Reference)
-            return *(a.as.ele().as.Ref().ref_type);
-        return a.as.ele().getType();
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().type == Type::Reference)
-            return *(a.as.att().as.Ref().ref_type);
-        return a.as.att().getType();
-    }
-    break;
-    case TokenType::Number:
-        return Type::Number;
-        break;
-    case TokenType::String:
-        return Type::String;
-        break;
-    case TokenType::Reference:
-        return *(a.as.ref().ref_type);
-        break;
-    case TokenType::Object:
-        return Type::Object;
-        break;
-    default:
-        return Type::Null;
-    }
-    return Type::Null;
-}
-
-Type getTrueType(const Token &a, size_t level)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                return Variable::variables[tmp]->getType();
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        return a.as.var().getType();
-    }
-    break;
-    case TokenType::ArrayElement: {
-        return a.as.ele().getType();
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        return a.as.att().getType();
-    }
-    break;
-    case TokenType::Number:
-        return Type::Number;
-        break;
-    case TokenType::String:
-        return Type::String;
-        break;
-    case TokenType::Reference:
-        return Type::Reference;
-        break;
-    case TokenType::Object:
-        return Type::Object;
-        break;
-    default:
-        return Type::Null;
-    }
-    return Type::Null;
-}
-
-Type Nb = Type::Null;
-
-Type &getTypeRef(Token &a, size_t level)
-{
-    switch (a.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->type == Type::Reference)
-                    return *(Variable::variables[tmp]->as.Ref().ref_type);
-                return Variable::variables[tmp]->type;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().type == Type::Reference)
-            return *(a.as.var().as.Ref().ref_type);
-        return a.as.var().type;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        if (a.as.ele().type == Type::Reference)
-            return *(a.as.ele().as.Ref().ref_type);
-        return a.as.ele().type;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().type == Type::Reference)
-            return *(a.as.att().as.Ref().ref_type);
-        return a.as.att().type;
-    }
-    break;
-    case TokenType::Reference:
-        return *(a.as.ref().ref_type);
-        break;
-    default:
-        return Nb;
-    }
-    return Nb;
+    return *resolve(location(a, level));
 }
 
 Type &getTrueTypeRef(Token &a, size_t level)
 {
+    return *getTrueValueTypeRef(a, level).holderType;
+}
+
+Type getType(const Token &a, size_t level)
+{
+    if (auto v = location(a, level))
+        return *v->holderType;
     switch (a.type)
     {
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                return Variable::variables[tmp]->type;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        return a.as.var().type;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        return a.as.ele().type;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        return a.as.att().type;
-    }
-    break;
+    case TokenType::Number:
+        return Type::Number;
+    case TokenType::String:
+        return Type::String;
+    case TokenType::Array:
+        return Type::Array;
+    case TokenType::Object:
+        return Type::Object;
     default:
-        return Nb;
+        return Type::Null;
     }
-    return Nb;
+}
+
+Type getTrueType(const Token &a, size_t level)
+{
+    if (auto v = resolve(location(a, level)))
+        return *v->holderType;
+    return getType(a, level);
+}
+
+ValueType getValueType(const Token &a, size_t level)
+{
+    if (auto v = location(a, level))
+        return *v;
+    ValueType v;
+    switch (a.type)
+    {
+    case TokenType::Number:
+        v.v = a.as.num();
+        break;
+    case TokenType::String:
+        v.v = std::make_unique<String>(a.as.str());
+        break;
+    case TokenType::Array:
+        v.v = std::make_unique<Array>(a.as.arr());
+        break;
+    case TokenType::Object:
+        v.v = std::make_unique<Object>(a.as.obj());
+        break;
+    default:
+        v.v = std::monostate{};
+    }
+    return v;
+}
+
+ValueType getTrueValueType(const Token &a, size_t level)
+{
+    if (auto v = resolve(location(a, level)))
+        return *v;
+    return getValueType(a, level);
+}
+
+Token snapshot(const Token &a, size_t level)
+{
+    Token result(a.line);
+    result.type = TokenType::Value;
+    result.storage = std::make_shared<Variable>();
+    result.storage->as = getValueType(a, level);
+    return result;
+}
+
+static Number toNumber(const Token &a, size_t level)
+{
+    return getTrueValueType(a, level).Num();
+}
+
+static bool getCal(const Token &a, size_t level)
+{
+    return getTrueType(a, level) == Type::Number;
+}
+
+static bool isString(const Token &a, size_t level)
+{
+    return getTrueType(a, level) == Type::String;
+}
+
+String getString(const Token &a, size_t level)
+{
+    return getTrueValueType(a, level).Str();
 }
 
 Number compair(const Token &left, const Token &right, size_t level)
 {
-    Type leftT = getType(left, level);
-    Type rightT = getType(right, level);
-    // !function! 两个合法 null 值相等，null 与其他值不等，类型查询失败不能当作 null。
+    Type leftT = getTrueType(left, level);
+    Type rightT = getTrueType(right, level);
     if (leftT != rightT)
         return Number(0);
-    ValueType leftV = getValueType(left, level);
-    ValueType rightV = getValueType(right, level);
+    ValueType leftV = getTrueValueType(left, level);
+    ValueType rightV = getTrueValueType(right, level);
     switch (leftT)
     {
+    case Type::Null:
+        return Number(1);
+    case Type::Function:
+        return Number(leftV.Fun().equals(rightV.Fun()));
     case Type::Number:
         return leftV.Num() == rightV.Num();
     case Type::Array:
@@ -692,106 +266,17 @@ Number compair(const Token &left, const Token &right, size_t level)
     return Number(0);
 }
 
-bool isString(const Token &a, size_t level)
-{
-    switch (a.type)
-    {
-    case TokenType::String:
-        return true;
-        break;
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->getType() == Type::String)
-                    return true;
-                if (Variable::variables[tmp]->type == Type::Reference &&
-                    *(Variable::variables[tmp]->as.Ref().ref_type) == Type::String)
-                    return true;
-            }
-        }
-        return false;
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().type == Type::Reference && *(a.as.var().as.Ref().ref_type) == Type::String)
-            return true;
-        return a.as.var().getType() == Type::String;
-    }
-    break;
-    case TokenType::ArrayElement: {
-        if (a.as.ele().type == Type::Reference && *(a.as.ele().as.Ref().ref_type) == Type::String)
-            return true;
-        return a.as.ele().getType() == Type::String;
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().type == Type::Reference && *(a.as.att().as.Ref().ref_type) == Type::String)
-            return true;
-        return a.as.att().getType() == Type::String;
-    }
-    break;
-    case TokenType::Reference:
-        return *(a.as.ref().ref_type) == Type::String;
-        break;
-    default:
-        return false;
-    }
-    return false;
-}
-
-String getString(const Token &a, size_t level)
-{
-    String tmpS;
-    switch (a.type)
-    {
-    case TokenType::String:
-        tmpS = a.as.str();
-        break;
-    case TokenType::Identifier: {
-        for (size_t i = level; i > 0; i--)
-        {
-            VarKey tmp(a.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                if (Variable::variables[tmp]->type == Type::Reference)
-                    return Variable::variables[tmp]->as.Ref().ref->Str();
-                if (Variable::variables[tmp]->getType() == Type::String)
-                    tmpS = Variable::variables[tmp]->as.Str();
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (a.as.var().type == Type::Reference)
-            return a.as.var().as.Ref().ref->Str();
-        tmpS = a.as.var().as.Str();
-    }
-    break;
-    case TokenType::ArrayElement: {
-        if (a.as.ele().type == Type::Reference)
-            return a.as.ele().as.Ref().ref->Str();
-        tmpS = a.as.ele().as.Str();
-    }
-    break;
-    case TokenType::ObjectAttribute: {
-        if (a.as.att().type == Type::Reference)
-            return a.as.att().as.Ref().ref->Str();
-        tmpS = a.as.att().as.Str();
-    }
-    break;
-    case TokenType::Reference:
-        tmpS = a.as.ref().ref->Str();
-        break;
-    default:;
-    }
-    return tmpS;
-}
-
 Situation operate(Token &res, Operator ope, Token &left, Token &right, size_t level)
 {
+    if ((left.slot && !left.slot->refed) || (right.slot && !right.slot->refed))
+        return Situation::NotValue;
+    if (left.type == TokenType::Identifier && !location(left, level))
+        return Situation::VariableNotFound;
+    bool attribute =
+        ope == Operator::AttributeDereferencing ||
+        ((ope == Operator::Addition || ope == Operator::AdditionAssignment) && getType(left, level) == Type::Object);
+    if (!attribute && right.type == TokenType::Identifier && !location(right, level))
+        return Situation::VariableNotFound;
     bool leftCal = getCal(left, level);
     bool rightCal = getCal(right, level);
     switch (ope)
@@ -918,179 +403,89 @@ Situation operate(Token &res, Operator ope, Token &left, Token &right, size_t le
         break;
     }
     case Operator::Assignment: {
-        if (!assignable(left, level))
+        if (!isOwner(left, level))
             return Situation::NotAssignable;
-        if (!assigner(right, level))
+        if (getType(right, level) == Type::Function)
             return Situation::NotAssigner;
         getValueTypeRef(left, level) = getValueType(right, level);
-        getTypeRef(left, level) = getType(right, level);
-        res.str = left.str;
-        res.type = left.type;
-        res.as = left.as;
+        res = left;
         break;
     }
-    case Operator::AdditionAssignment: {
-        if ((leftCal && rightCal))
+    case Operator::AdditionAssignment:
+    case Operator::SubtractionAssignment:
+    case Operator::MultiplicationAssignment:
+    case Operator::DivisionAssignment:
+    case Operator::ModuloAssignment: {
+        if (!isOwner(left, level))
+            return Situation::NotAssignable;
+        if (attribute)
         {
-            if (!assignable(left, level))
-                return Situation::NotAssignable;
-            if (!assigner(right, level))
-                return Situation::NotAssigner;
-            getNumberRef(getValueTypeRef(left, level), getTypeRef(left, level)) =
-                getNumber(getValueType(left, level), getType(left, level)) +
-                getNumber(getValueType(right, level), getType(right, level));
-            res.str = left.str;
-            res.type = left.type;
-            res.as = left.as;
-        }
-        else if (isString(left, level) && isString(right, level))
-        {
-            if (!assignable(left, level))
-                return Situation::NotAssignable;
-            if (!assigner(right, level))
-                return Situation::NotAssigner;
-            getValueTypeRef(left, level).Str() = getValueType(left, level).Str() + getValueType(right, level).Str();
-            res.str = left.str;
-            res.type = left.type;
-            res.as = left.as;
-        }
-        else if (getType(left, level) == Type::Object && right.type == TokenType::Identifier)
-        {
-            Object &tmpO = getValueTypeRef(left, level).Obj();
-            if (tmpO.attributeExist(right.str))
+            if (right.type != TokenType::Identifier)
+                return Situation::BadAttributeName;
+            auto &obj = getValueTypeRef(left, level).Obj();
+            if (obj.attributeExist(right.str))
                 return Situation::AttributeExist;
-            tmpO.addAttribute(right.str);
-            res.str = left.str;
-            res.type = left.type;
-            res.as = left.as;
+            obj.addAttribute(right.str);
         }
         else
-            return Situation::NotCalcutalable;
-        break;
-    }
-    case Operator::SubtractionAssignment: {
-        if (!(leftCal && rightCal))
-            return Situation::NotCalcutalable;
-        if (!assignable(left, level))
-            return Situation::NotAssignable;
-        if (!assigner(right, level))
-            return Situation::NotAssigner;
-        getNumberRef(getValueTypeRef(left, level), getTypeRef(left, level)) =
-            getNumber(getValueType(left, level), getType(left, level)) -
-            getNumber(getValueType(right, level), getType(right, level));
-        res.str = left.str;
-        res.type = left.type;
-        res.as = left.as;
-        break;
-    }
-    case Operator::MultiplicationAssignment: {
-        if (!(leftCal && rightCal))
-            return Situation::NotCalcutalable;
-        if (!assignable(left, level))
-            return Situation::NotAssignable;
-        if (!assigner(right, level))
-            return Situation::NotAssigner;
-        getNumberRef(getValueTypeRef(left, level), getTypeRef(left, level)) =
-            getNumber(getValueType(left, level), getType(left, level)) *
-            getNumber(getValueType(right, level), getType(right, level));
-        res.str = left.str;
-        res.type = left.type;
-        res.as = left.as;
-        break;
-    }
-    case Operator::DivisionAssignment: {
-        if (!(leftCal && rightCal))
-            return Situation::NotCalcutalable;
-        if (!assignable(left, level))
-            return Situation::NotAssignable;
-        if (!assigner(right, level))
-            return Situation::NotAssigner;
-        getNumberRef(getValueTypeRef(left, level), getTypeRef(left, level)) =
-            getNumber(getValueType(left, level), getType(left, level)) /
-            getNumber(getValueType(right, level), getType(right, level));
-        res.str = left.str;
-        res.type = left.type;
-        res.as = left.as;
-        break;
-    }
-    case Operator::ModuloAssignment: {
-        if (!(leftCal && rightCal))
-            return Situation::NotCalcutalable;
-        if (!assignable(left, level))
-            return Situation::NotAssignable;
-        if (!assigner(right, level))
-            return Situation::NotAssigner;
-        getNumberRef(getValueTypeRef(left, level), getTypeRef(left, level)) =
-            getNumber(getValueType(left, level), getType(left, level)) %
-            getNumber(getValueType(right, level), getType(right, level));
-        res.str = left.str;
-        res.type = left.type;
-        res.as = left.as;
+        {
+            static constexpr Operator ops[] = {Operator::Addition, Operator::Subtraction, Operator::Multiplication,
+                                               Operator::Division, Operator::Modulo};
+            Token value;
+            auto status = operate(value, ops[int(ope) - int(Operator::AdditionAssignment)], left, right, level);
+            if (status != Situation::Success)
+                return status;
+            getTrueValueTypeRef(left, level) = getValueType(value, level);
+        }
+        res = left;
         break;
     }
     case Operator::ElementIndexing: {
+        if (!rightCal)
+            return Situation::BadIndexing;
+        auto number = toNumber(right, level);
+        float raw = number.getFloatValue();
+        if (!std::isfinite(raw) || raw < 0 || raw >= static_cast<float>(std::numeric_limits<size_t>::max()))
+            return Situation::BadIndexing;
+        size_t index = number.getSizeT();
         if (isString(left, level))
         {
-            if (!rightCal)
+            auto str = getString(left, level);
+            if (index >= str.getCont().size())
                 return Situation::BadIndexing;
-            res.str = "$";
             res.type = TokenType::String;
-            res.as.v = getString(left, level).visitValue(toNumber(right, level).getSizeT());
+            res.as.v = str.visitValue(index);
             break;
         }
-        else
-        {
-            switch (left.type)
-            {
-            case TokenType::Identifier: {
-                for (size_t i = level; i > 0; i--)
-                {
-                    VarKey tmp(left.str, i);
-                    if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-                        if (!isArray(Variable::variables[tmp]->as, Variable::variables[tmp]->type))
-                            return Situation::NotArray;
-                }
-                break;
-            }
-            case TokenType::Variable:
-                if (!isArray(left.as.var().as, left.as.var().type))
-                    return Situation::NotArray;
-                break;
-            case TokenType::ArrayElement:
-                if (!isArray(left.as.ele().as, left.as.ele().type))
-                    return Situation::NotArray;
-                break;
-            case TokenType::ObjectAttribute:
-                if (!isArray(left.as.att().as, left.as.att().type))
-                    return Situation::NotArray;
-                break;
-            default:
-                return Situation::NotArray;
-            }
-            if (!rightCal)
-                return Situation::BadIndexing;
-            size_t ind = toNumber(right, level).getSizeT();
-            Array &tmpA = getArrayRef(getValueTypeRef(left, level), getType(left, level));
-            if (ind > tmpA.getLength())
-                return Situation::BadIndexing;
-            res.str = "$";
-            res.type = TokenType::ArrayElement;
-            res.as.v = &tmpA.visitValue(ind);
-            break;
-        }
+        if (getTrueType(left, level) != Type::Array)
+            return Situation::NotArray;
+        auto &arr = getTrueValueTypeRef(left, level).Arr();
+        if (index >= arr.getLength())
+            return Situation::BadIndexing;
+        res.type = TokenType::ArrayElement;
+        res.as.v = &arr.visitValue(index);
+        res.storage = left.storage;
+        auto slot = location(res, level);
+        res.slot = std::make_shared<Reference>(*slot, slot->holderType);
+        break;
     }
     case Operator::AttributeDereferencing: {
         if (right.type != TokenType::Identifier)
             return Situation::BadAttribute;
-        if (getType(left, level) != Type::Object)
+        if (getTrueType(left, level) != Type::Object)
             return Situation::NotObject;
         std::string tmpAt = right.str;
-        Object &tmpO = getValueTypeRef(left, level).Obj();
+        if (!location(left, level))
+            left = snapshot(left, level);
+        Object &tmpO = getTrueValueTypeRef(left, level).Obj();
         res.str = "$";
         res.type = TokenType::ObjectAttribute;
         if (!tmpO.attributeExist(tmpAt))
             return Situation::BadIndexing;
         res.as.v = &tmpO.visitAttribute(tmpAt);
+        res.storage = left.storage;
+        auto slot = location(res, level);
+        res.slot = std::make_shared<Reference>(*slot, slot->holderType);
         break;
     }
     default:
@@ -1101,121 +496,37 @@ Situation operate(Token &res, Operator ope, Token &left, Token &right, size_t le
 
 Situation operate(Token &res, Operator ope, Token &right, size_t level)
 {
-    switch (ope)
-    {
-    case Operator::Not: {
-        switch (right.type)
-        {
-        case TokenType::Identifier: {
-            for (size_t i = level; i > 0; i--)
-            {
-                VarKey tmp{right.str, i};
-                if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-                {
-                    right.type = TokenType::Variable;
-                    right.as.v = Variable::variables[tmp];
-                    if (!right.as.var().calculatable)
-                        return Situation::NotCalcutalable;
-                    res.type = TokenType::Number;
-                    if (right.as.var().getNumber() != Number(0))
-                    {
-                        res.as.v = Number(0);
-                        res.str = "0";
-                    }
-                    else
-                    {
-                        res.as.v = Number(1);
-                        res.str = "1";
-                    }
-                    break;
-                }
-            }
-            break;
-        }
-        case TokenType::Variable: {
-            if (!right.as.var().calculatable)
-                return Situation::NotCalcutalable;
-            res.type = TokenType::Number;
-            if (right.as.var().getNumber() != Number(0))
-            {
-                res.as.v = Number(0);
-                res.str = "0";
-            }
-            else
-            {
-                res.as.v = Number(1);
-                res.str = "1";
-            }
-            break;
-        }
-        case TokenType::ArrayElement: {
-            if (!right.as.ele().calculatable)
-                return Situation::NotCalcutalable;
-            res.type = TokenType::Number;
-            if (right.as.ele().getNumber() != Number(0))
-            {
-                res.as.v = Number(0);
-                res.str = "0";
-            }
-            else
-            {
-                res.as.v = Number(1);
-                res.str = "1";
-            }
-            break;
-        }
-        case TokenType::ObjectAttribute: {
-            if (!right.as.att().calculatable)
-                return Situation::NotCalcutalable;
-            res.type = TokenType::Number;
-            if (right.as.att().getNumber() != Number(0))
-            {
-                res.as.v = Number(0);
-                res.str = "0";
-            }
-            else
-            {
-                res.as.v = Number(1);
-                res.str = "1";
-            }
-            break;
-        }
-        case TokenType::Number: {
-            if (!right.as.num().calculatable)
-                return Situation::NotCalcutalable;
-            res.type = TokenType::Number;
-            if (right.as.num().getNumber() != Number(0))
-            {
-                res.as.v = Number(0);
-                res.str = "0";
-            }
-            else
-            {
-                res.as.v = Number(1);
-                res.str = "1";
-            }
-            break;
-        }
-        default:
-            return Situation::NotValue;
-        }
-        break;
-    }
-    default:
+    if (right.slot && !right.slot->refed)
+        return Situation::NotValue;
+    if (ope != Operator::Not)
         return Situation::BadUnaryOperator;
-    }
+    if (!getCal(right, level))
+        return Situation::NotCalcutalable;
+    res.type = TokenType::Number;
+    res.as.v = !toNumber(right, level);
     return Situation::Success;
 }
 
 Situation Expression::calculate()
 {
-    // !function! 按源码顺序执行调用，仅将返回值写入本次求值的 rev，保留 t 供下一次计算。
     Tokens rev;
     std::stack<Token> stk;
     for (int i = 0; i < t.size(); i++)
     {
+        if (t[i].type == TokenType::FunctionCall)
+        {
+            Token value;
+            auto status = t[i].as.fc().call(value, scope_level);
+            if (status != Situation::Success)
+                return status;
+            rev.push_back(value);
+            continue;
+        }
         if (isValue(t[i]))
+        {
             rev.push_back(t[i]);
+            continue;
+        }
         if (t[i].str == "(")
             stk.push(t[i]);
         if (t[i].str == ")")
@@ -1295,16 +606,26 @@ Situation Expression::calculate()
     if (stk.size() != 1)
         return Situation::FailedCalaulation;
     v = stk.top();
+    if (v.type == TokenType::Identifier && !location(v, scope_level))
+        return Situation::VariableNotFound;
     return Situation::Success;
 }
 
 std::ostream &operator<<(std::ostream &os, const Expression &a)
 {
-    ValueType val = getValueType(a.v, a.scope_level);
-    Type ty = getType(a.v, a.scope_level);
+    ValueType val = getTrueValueType(a.v, a.scope_level);
+    Type ty = getTrueType(a.v, a.scope_level);
 
     switch (ty)
     {
+    case Type::Null:
+        os << "null";
+        break;
+    case Type::Function:
+        os << val.Fun();
+        break;
+    default:
+        break;
     case Type::Array: {
         os << val.Arr();
         break;
@@ -1331,61 +652,9 @@ std::ostream &operator<<(std::ostream &os, const Expression &a)
 
 Situation Expression::getBool(bool &res)
 {
-    switch (v.type)
-    {
-    case TokenType::Identifier: {
-        for (size_t i = scope_level; i > 0; i--)
-        {
-            VarKey tmp(v.str, i);
-            if (Variable::variables.contains(tmp) && Variable::variables[tmp] != nullptr)
-            {
-                Variable &tmpV = *Variable::variables[tmp];
-                if (tmpV.calculatable)
-                {
-                    res = tmpV.getNumber();
-                    return Situation::Success;
-                }
-                else
-                    return Situation::NotBoolean;
-            }
-        }
-        break;
-    }
-    case TokenType::Variable: {
-        if (v.as.var().calculatable)
-        {
-            res = v.as.var().getNumber();
-            return Situation::Success;
-        }
-        else
-            return Situation::NotBoolean;
-        break;
-    }
-    case TokenType::ArrayElement: {
-        if (v.as.ele().calculatable)
-        {
-            res = v.as.ele().getNumber();
-            return Situation::Success;
-        }
-        else
-            return Situation::NotBoolean;
-    }
-    case TokenType::ObjectAttribute: {
-        if (v.as.att().calculatable)
-        {
-            res = v.as.att().getNumber();
-            return Situation::Success;
-        }
-        else
-            return Situation::NotBoolean;
-    }
-    case TokenType::Number: {
-        res = v.as.num();
-        return Situation::Success;
-    }
-    default:
+    if (!getCal(v, scope_level))
         return Situation::NotBoolean;
-    }
-    return Situation::NotBoolean;
+    res = toNumber(v, scope_level);
+    return Situation::Success;
 }
 } // namespace Oblivia

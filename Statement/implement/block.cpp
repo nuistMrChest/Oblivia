@@ -24,41 +24,22 @@ Block::Block(size_t l, const Tokens &t)
 
 Situation Block::execute(Expression &ret, ExecuteResult &result, bool included)
 {
-    // !function! 统一处理各退出路径的变量清理，提前返回和执行失败时也要恢复作用域。
-    for (int i = 0; i < subStates.size(); i++)
+    ScopeGuard guard(included ? 0 : scope_level + 1);
+    result = ExecuteResult::Other;
+    for (auto &statement : subStates)
     {
-        if (subStates[i]->type == StatementType::Else)
+        if (statement->type == StatementType::Else)
             continue;
-        Situation tmp = subStates[i].get()->execute(ret, result);
-        if (result == ExecuteResult::ContinueLoop || result == ExecuteResult::EndLoop ||
-            result == ExecuteResult::Return)
-            return tmp;
-        if (tmp != Situation::Success && tmp != Situation::Test)
-        {
-            std::cout << tmp << std::endl;
-            std::cout << *subStates[i].get() << std::endl;
-        }
-        if (tmp == Situation::Test)
-        {
-            std::cout << tmp << std::endl;
-            std::cout << *subStates[i].get() << std::endl;
-        }
+        auto status = statement->execute(ret, result);
+        if (status != Situation::Success || result != ExecuteResult::Other)
+            return status;
     }
-    if (!included)
-        for (auto i = Variable::variables.begin(); i != Variable::variables.end(); i++)
-        {
-            if (i->first.level == this->scope_level + 1)
-            {
-                delete i->second;
-                i->second = nullptr;
-            }
-        }
     return Situation::Success;
 }
 
 bool Block::isLegal(const Tokens &tokens)
 {
-    if (tokens.size() < 3)
+    if (tokens.size() < 2)
         return false;
     if (tokens[0].str != "{" || tokens[tokens.size() - 1].str != "}")
         return false;
@@ -80,7 +61,7 @@ bool Block::isLegal(const Tokens &tokens)
         if (braceCnt < 0)
             return false;
     }
-    if (!tmp.empty() && !isStatement(tmp))
+    if (!tmp.empty())
         return false;
     if (braceCnt != 0)
         return false;

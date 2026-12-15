@@ -27,7 +27,7 @@ class Attribute : public Calculatable
     Type type;
     const std::string name;
     Type getType() const;
-    ValueType as;
+    ValueType as{type, calculatable};
     Attribute();
     Attribute(const std::string &n, const Object &f, int i);
     Attribute(const std::string &n, const Object &f, int i, const Number &a);

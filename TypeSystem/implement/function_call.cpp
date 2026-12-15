@@ -1,9 +1,7 @@
 // Copyright (c) 2026 MrChest
 // Licensed under the MIT License
-
 #include "../function_call.h"
 #include "../../Expression/expression.h"
-#include "../../Situation/situation.h"
 
 namespace Oblivia
 {
@@ -12,20 +10,31 @@ FunctionCall::FunctionCall()
     type = Type::FunctionCall;
 }
 
-FunctionCall::FunctionCall(const std::string &n, const std::vector<Expression> &as) : arguments(as), name(n)
-{
-    type = Type::FunctionCall;
-}
-
 void FunctionCall::print(std::ostream &os) const
 {
-    os << name;
+    os << "FunctionCall";
 }
 
-Situation FunctionCall::call(Expression &res)
+Situation FunctionCall::call(Token &res, size_t level) const
 {
-    // !function! 逐层解析目标引用并检测环，拒绝失效引用、null 和非函数目标。
-    // !function! 在调用者环境中求出实参并按位置保存，通过最终函数对象的 call() 分派。
-    return Situation::Test;
+    Expression callee = *target;
+    callee.scope_level = level;
+    auto status = callee.calculate();
+    if (status != Situation::Success)
+        return status;
+    if (getTrueType(callee.v, level) != Type::Function)
+        return Situation::BadFunctionCall;
+    // Keep the selected function alive if an argument replaces its binding.
+    auto fn = std::get<std::shared_ptr<Function>>(getTrueValueTypeRef(callee.v, level).v);
+    Tokens values;
+    for (auto argument : arguments)
+    {
+        argument.scope_level = level;
+        status = argument.calculate();
+        if (status != Situation::Success)
+            return status;
+        values.push_back(snapshot(argument.v, level));
+    }
+    return fn->call(values, level, res);
 }
 } // namespace Oblivia

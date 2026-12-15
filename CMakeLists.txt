@@ -15,6 +15,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(OBLIVIA_SOURCES
     main.cpp
+    ./Process/implement/process_posix.cpp
+    ./Process/implement/process_windows.cpp
     ./implement/repl.cpp
     ./implement/interpreter.cpp
     ./Situation/implement/situation.cpp
@@ -47,6 +49,7 @@ set(OBLIVIA_SOURCES
     ./Statement/implement/borrow.cpp
     ./Statement/implement/include.cpp
     ./Statement/implement/ifn.cpp
+    ./Statement/implement/ofn.cpp
     ./Statement/implement/return.cpp
 )
 
@@ -56,6 +59,8 @@ if (WIN32)
 endif()
 
 add_executable(oblivia ${OBLIVIA_SOURCES})
+find_package(Threads REQUIRED)
+target_link_libraries(oblivia PRIVATE Threads::Threads)
 
 # Windows: always build with static MSVC runtime
 if (MSVC)
@@ -70,4 +75,13 @@ elseif(OBLIVIA_STATIC_RELEASE)
         -static-libgcc
         -static-libstdc++
     )
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME functions COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/functions.py" "$<TARGET_FILE:oblivia>")
+    endif()
 endif()

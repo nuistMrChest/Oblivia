@@ -14,6 +14,7 @@ class Number;
 class Reference : public Value, public Calculatable
 {
   public:
+    ValueType *holder = nullptr;
     ValueType *ref;
     Type *ref_type;
     bool refed;

@@ -33,16 +33,61 @@ bool Return::isLegal(const Tokens &t)
     Tokens tmp = t;
     tmp.pop_back();
     tmp.erase(tmp.begin());
-    return isExpression(tmp);
+    return tmp.empty() || isExpression(tmp);
 }
 
-Situation Return::execute(Expression &ret, ExecuteResult &result, bool included)
+static bool safeToReturn(ValueType &value)
 {
-    Situation cs = ret_val.calculate();
-    if (cs != Situation::Success)
-        return cs;
-    // !function! 在调用帧销毁前取出返回值，避免结果仍依赖局部变量。
-    ret = ret_val;
+    if (*value.holderType == Type::Array)
+    {
+        auto &arr = value.Arr();
+        for (int i = 0; i < arr.getLength(); ++i)
+            if (!safeToReturn(arr.visitValue(i).as))
+                return false;
+    }
+    else if (*value.holderType == Type::Object)
+    {
+        auto &obj = value.Obj();
+        for (auto &[name, index] : obj.getIndex)
+            if (!safeToReturn(obj.visitAttribute(name).as))
+                return false;
+    }
+    else if (*value.holderType == Type::Reference)
+    {
+        if (!resolve(&value))
+            return false;
+        auto target = &value;
+        while (*target->holderType == Type::Reference)
+        {
+            target = target->Ref().ref;
+            for (auto &[key, var] : Variable::variables)
+                if (key.level >= Variable::frames.back() && contains(var->as, target))
+                    return false;
+        }
+    }
+    return true;
+}
+
+Situation Return::execute(Expression &ret, ExecuteResult &result, bool)
+{
+    if (Variable::frames.empty())
+        return Situation::BadStatement;
+    if (tokens.size() == 2)
+    {
+        ret.v.type = TokenType::Number;
+        ret.v.as.v = Number(0);
+    }
+    else
+    {
+        auto status = ret_val.calculate();
+        if (status != Situation::Success)
+            return status;
+        if (getType(ret_val.v, scope_level) == Type::Function)
+            return Situation::BadArgument;
+        ret.v = snapshot(ret_val.v, scope_level);
+        if (!safeToReturn(ret.v.storage->as))
+            return Situation::BadArgument;
+    }
     result = ExecuteResult::Return;
     return Situation::Success;
 }

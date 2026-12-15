@@ -25,6 +25,8 @@ Working components:
 -   `array`
 -   `reference`
 -   `object`
+-   `null`
+-   `function`
 
 ------------------------------------------------------------------------
 
@@ -40,6 +42,7 @@ Working components:
 -   `borrow`
 -   `move`
 -   `include`
+-   `ifn`, `ofn`, `return`
 -   block statements `{ ... }`
 -   expression statements
 

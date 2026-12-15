@@ -63,13 +63,14 @@ ArrayElement::ArrayElement(const Array &f, size_t i, const std::unique_ptr<Refer
 {
     type = Type::Reference;
     as.v = std::make_unique<Reference>(*a);
+    as.sync();
     calculatable = a->calculatable;
 }
 
 ArrayElement::ArrayElement(const Array &f, size_t i, const std::unique_ptr<Function> &a) : index(i), father(&f)
 {
     type = Type::Function;
-    as.v = std::make_unique<Function>(*a);
+    as.v = a->clone();
     calculatable = false;
 }
 
@@ -97,6 +98,9 @@ std::ostream &operator<<(std::ostream &os, const ArrayElement &a)
 {
     switch (a.type)
     {
+    case Type::Null:
+        os << "null";
+        break;
     case Type::Number:
         os << a.as.Num();
         break;
@@ -114,6 +118,8 @@ std::ostream &operator<<(std::ostream &os, const ArrayElement &a)
         break;
     case Type::Function:
         os << a.as.Fun();
+        break;
+    default:
         break;
     }
     return os;
@@ -146,28 +152,8 @@ Array::Array(const Array &a)
     this->array.resize(a.array.size());
     for (int i = 0; i < a.array.size(); i++)
     {
-        switch (a.array[i]->getType())
-        {
-        case Type::Number:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, a.array[i]->as.Num());
-            break;
-        case Type::Array:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<Array>(a.array[i]->as.Arr()));
-            break;
-        case Type::Object:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<Object>(a.array[i]->as.Obj()));
-            break;
-        case Type::String:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<String>(a.array[i]->as.Str()));
-            break;
-        case Type::Reference:
-            this->array[i] =
-                std::make_unique<ArrayElement>(*this, i, std::make_unique<Reference>(a.array[i]->as.Ref()));
-            break;
-        case Type::Function:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<Function>(a.array[i]->as.Fun()));
-            break;
-        }
+        array[i] = std::make_unique<ArrayElement>(*this, i);
+        *array[i] = *a.array[i];
     }
 }
 
@@ -177,28 +163,8 @@ Array &Array::operator=(const Array &a)
     this->array.resize(a.array.size());
     for (int i = 0; i < a.array.size(); i++)
     {
-        switch (a.array[i]->getType())
-        {
-        case Type::Number:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, a.array[i]->as.Num());
-            break;
-        case Type::Array:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<Array>(a.array[i]->as.Arr()));
-            break;
-        case Type::Object:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<Object>(a.array[i]->as.Obj()));
-            break;
-        case Type::String:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<String>(a.array[i]->as.Str()));
-            break;
-        case Type::Reference:
-            this->array[i] =
-                std::make_unique<ArrayElement>(*this, i, std::make_unique<Reference>(a.array[i]->as.Ref()));
-            break;
-        case Type::Function:
-            this->array[i] = std::make_unique<ArrayElement>(*this, i, std::make_unique<Function>(a.array[i]->as.Fun()));
-            break;
-        }
+        array[i] = std::make_unique<ArrayElement>(*this, i);
+        *array[i] = *a.array[i];
     }
     return *this;
 }
@@ -229,6 +195,8 @@ Number ArrayElement::operator==(const ArrayElement &a) const
         return Number(0);
     switch (a.type)
     {
+    case Type::Null:
+        return Number(1);
     case Type::Number:
         return this->as.Num() == a.as.Num();
     case Type::Array:

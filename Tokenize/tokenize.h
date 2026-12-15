@@ -15,13 +15,13 @@ namespace Oblivia
 {
 typedef std::vector<std::string> Words;
 
-inline const Words keywords = {"let",      "print",  "scan", "if",      "else",   "while", "break",
-                               "continue", "borrow", "move", "include", "return", "ifn"};
+inline const Words keywords = {"let",    "print", "scan",    "if",     "else", "while", "break", "continue",
+                               "borrow", "move",  "include", "return", "ifn",  "ofn",   "null"};
 
 enum class TokenType
 {
-    // !function! 保留内部占位状态，另设 NullLiteral 表示用户写出的 null。
     Null,
+    NullLiteral,
 
     Value,
 
@@ -66,6 +66,9 @@ Situation tokenize(Words &r, const std::string &a);
 struct Token
 {
     std::string str;
+    // Own temporary results and track element lifetimes across later operand side effects.
+    std::shared_ptr<Variable> storage;
+    std::shared_ptr<Reference> slot;
     size_t line;
     TokenType type;
     struct TokenValue
@@ -103,8 +106,6 @@ struct Token
 typedef std::vector<Token> Tokens;
 
 Situation processToken(Tokens &r, const Words &a);
-
-Situation processFunctionCall(Token &r, const Tokens &a);
 
 Situation processLiteral(Tokens &r, const Tokens &a);
 } // namespace Oblivia

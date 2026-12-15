@@ -63,8 +63,8 @@ Situation Execute::execute(Expression &ret, ExecuteResult &result, bool included
     Situation sb = buildStatement(stat, scope_level + 1, to);
     if (sb != Situation::Success)
         return sb;
-    stat->execute(ret, result);
-    return Situation::Success;
+    ScopeGuard guard(scope_level + 1);
+    return stat->execute(ret, result);
 }
 
 Situation Execute::build()

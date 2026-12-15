@@ -47,9 +47,12 @@ void interpreter(const std::string &path)
     if (sb != Situation::Success)
     {
         std::cout << sb << std::endl;
+        return;
     }
     ExecuteResult er;
     Expression ret;
-    stat->execute(ret, er);
+    auto status = stat->execute(ret, er);
+    if (status != Situation::Success)
+        std::cout << status << std::endl;
 }
 } // namespace Oblivia

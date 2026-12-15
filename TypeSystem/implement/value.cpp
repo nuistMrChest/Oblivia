@@ -22,6 +22,9 @@ std::ostream &operator<<(std::ostream &os, const Type &a)
     case Type::Array:
         os << "Array";
         break;
+    case Type::FunctionCall:
+        os << "FunctionCall";
+        break;
     case Type::Function:
         os << "Function";
         break;

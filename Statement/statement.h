@@ -35,6 +35,7 @@ enum class StatementType
     While,
     Block,
     IFn,
+    OFn,
     Break,
     Continue,
     Execute,
@@ -249,15 +250,23 @@ class IFn : public Statement
   public:
     std::string name;
     std::vector<std::string> arguments;
-    std::unique_ptr<Statement> body;
+    std::shared_ptr<const Statement> body;
     IFn();
     IFn(size_t l, const Tokens &t);
-    IFn(const IFn &a);
+
     Situation execute(Expression &ret, ExecuteResult &result, bool included = false);
     static bool isLegal(const Tokens &t);
     Situation build();
 };
 
+class OFn : public Statement
+{
+  public:
+    OFn(size_t l, const Tokens &t);
+    static bool isLegal(const Tokens &t);
+    Situation build() override;
+    Situation execute(Expression &ret, ExecuteResult &result, bool included = false) override;
+};
 class Return : public Statement
 {
   public:

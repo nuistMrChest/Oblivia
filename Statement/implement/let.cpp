@@ -2,6 +2,8 @@
 // Licensed under the MIT License
 #include "../../Tokenize/checker.h"
 #include "../statement.h"
+#include <cmath>
+#include <limits>
 #include <memory>
 
 namespace Oblivia
@@ -61,38 +63,38 @@ Situation Let::execute(Expression &ret, ExecuteResult &result, bool included)
         if (i->first.level == scope_level && i->first.name == name)
             return Situation::UsedIdentifier;
     }
-    Variable *var = new Variable(scope_level, name);
+    ValueType value;
     if (tokens.size() > 3)
     {
-        switch (val_ty)
+        if (val_ty == Type::Object)
+            value.v = std::make_unique<Object>();
+        else
         {
-        case Type::Number: {
-            Situation si = val.calculate();
-            if (si != Situation::Success)
-                return si;
-            var->as = getValueType(val.v, scope_level);
-            var->type = getType(val.v, scope_level);
-            break;
-        }
-        case Type::Array: {
-            Situation si = val.calculate();
-            if (si != Situation::Success)
-                return si;
-            if (getType(val.v, scope_level) != Type::Number)
-                return Situation::BadIndexing;
-            var->type = Type::Array;
-            var->as.v = std::make_unique<Array>(getValueType(val.v, scope_level).Num().getSizeT());
-            break;
-        }
-        case Type::Object: {
-            var->type = Type::Object;
-            var->as.v = std::make_unique<Object>();
-            break;
-        }
-        default:
-            return Situation::NotAssigner;
+            auto status = val.calculate();
+            if (status != Situation::Success)
+                return status;
+            if (val_ty == Type::Array)
+            {
+                if (getType(val.v, scope_level) != Type::Number)
+                    return Situation::BadIndexing;
+                auto number = getValueType(val.v, scope_level).Num();
+                float length = number.getFloatValue();
+                if (!std::isfinite(length) || length < 0 ||
+                    length >= static_cast<float>(std::numeric_limits<int>::max()))
+                    return Situation::BadIndexing;
+                value.v = std::make_unique<Array>(number.getSizeT());
+            }
+            else
+            {
+                if (getType(val.v, scope_level) == Type::Function &&
+                    (tokens.size() != 5 || tokens[3].type != TokenType::Identifier))
+                    return Situation::NotAssigner;
+                value = getValueType(val.v, scope_level);
+            }
         }
     }
+    auto var = new Variable(scope_level, name);
+    var->as = value;
     return Situation::Success;
 }
 

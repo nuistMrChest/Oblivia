@@ -46,7 +46,8 @@ void REPL()
     while (1)
     {
         std::cout << ">>";
-        std::getline(std::cin, input);
+        if (!std::getline(std::cin, input))
+            break;
         if (isCommand(input))
         {
             Command cmd = toCommand(input);
@@ -85,11 +86,7 @@ void REPL()
                 }
                 else
                 {
-                    for (auto i = Variable::variables.begin(); i != Variable::variables.end(); i++)
-                    {
-                        if (i->first.level == scope_level)
-                            i->second = nullptr;
-                    }
+                    Variable::clearScope(scope_level);
                     --scope_level;
                     std::cout << "Scope level downgrade successfully\n";
                 }
@@ -126,6 +123,7 @@ void REPL()
         if (sb != Situation::Success)
         {
             std::cout << sb << std::endl;
+            continue;
         }
         ExecuteResult er;
         Expression ret;

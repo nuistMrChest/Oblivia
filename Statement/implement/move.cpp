@@ -7,6 +7,8 @@ namespace Oblivia
 {
 bool isOwner(const Token &a, size_t l)
 {
+    if (a.storage || (a.slot && !a.slot->refed))
+        return false;
     switch (a.type)
     {
     case TokenType::Variable:
@@ -48,7 +50,7 @@ bool Move::isLegal(const Tokens &t)
     }
     if (!isExpression(tn))
         return false;
-    if (to[i].type != TokenType::Comma)
+    if (i >= to.size() || to[i].type != TokenType::Comma)
         return false;
     to.erase(to.begin(), to.begin() + i + 1);
     return isExpression(to);
@@ -104,11 +106,18 @@ Situation Move::execute(Expression &ret, ExecuteResult &result, bool included)
         return Situation::NotOwner;
     if (!isOwner(to.v, scope_level))
         return Situation::NotOwner;
+    if (getTrueType(from.v, scope_level) == Type::Reference || getTrueType(to.v, scope_level) == Type::Reference)
+        return Situation::NotMovable;
     ValueType &from_v = getTrueValueTypeRef(from.v, scope_level);
     Type &tf = getTrueTypeRef(from.v, scope_level);
     ValueType &to_v = getTrueValueTypeRef(to.v, scope_level);
-    Type &tt = getTrueTypeRef(to.v, scope_level);
-    tt = tf;
+
+    if (tf == Type::Function)
+        return Situation::NotMovable;
+    if (&from_v == &to_v)
+        return Situation::Success;
+    if (contains(from_v, &to_v) || contains(to_v, &from_v))
+        return Situation::NotMovable;
     switch (tf)
     {
     case Type::Number:
@@ -129,7 +138,9 @@ Situation Move::execute(Expression &ret, ExecuteResult &result, bool included)
     default:
         return Situation::NotMovable;
     }
+    to_v.sync();
     from_v.v = Number(0);
+    from_v.sync();
     tf = Type::Number;
     return Situation::Success;
 }

@@ -69,6 +69,7 @@ Attribute::Attribute(const std::string &n, const Object &f, int i, const std::un
 {
     type = Type::Reference;
     as.v = std::make_unique<Reference>(*a);
+    as.sync();
     calculatable = a->calculatable;
 }
 
@@ -76,7 +77,7 @@ Attribute::Attribute(const std::string &n, const Object &f, int i, const std::un
     : index(i), father(&f), name(n)
 {
     type = Type::Function;
-    as.v = std::make_unique<Function>(*a);
+    as.v = a->clone();
     calculatable = false;
 }
 
@@ -105,6 +106,9 @@ std::ostream &operator<<(std::ostream &os, const Attribute &a)
     os << a.name << " = ";
     switch (a.type)
     {
+    case Type::Null:
+        os << "null";
+        break;
     case Type::Number:
         os << a.as.Num();
         break;
@@ -123,6 +127,8 @@ std::ostream &operator<<(std::ostream &os, const Attribute &a)
     case Type::Function:
         os << a.as.Fun();
         break;
+    default:
+        break;
     }
     return os;
 }
@@ -140,33 +146,8 @@ Object::Object(const Object &a)
     this->getIndex = a.getIndex;
     for (int i = 0; i < a.attributes.size(); i++)
     {
-        switch (a.attributes[i]->getType())
-        {
-        case Type::Number:
-            this->attributes[i] =
-                std::make_unique<Attribute>(a.attributes[i]->name, *this, i, a.attributes[i]->as.Num());
-            break;
-        case Type::Array:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Array>(a.attributes[i]->as.Arr()));
-            break;
-        case Type::Object:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Object>(a.attributes[i]->as.Obj()));
-            break;
-        case Type::String:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<String>(a.attributes[i]->as.Str()));
-            break;
-        case Type::Reference:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Reference>(a.attributes[i]->as.Ref()));
-            break;
-        case Type::Function:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Function>(a.attributes[i]->as.Fun()));
-            break;
-        }
+        attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i);
+        *attributes[i] = *a.attributes[i];
     }
 }
 
@@ -177,33 +158,8 @@ Object &Object::operator=(const Object &a)
     this->getIndex = a.getIndex;
     for (int i = 0; i < a.attributes.size(); i++)
     {
-        switch (a.attributes[i]->getType())
-        {
-        case Type::Number:
-            this->attributes[i] =
-                std::make_unique<Attribute>(a.attributes[i]->name, *this, i, a.attributes[i]->as.Num());
-            break;
-        case Type::Array:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Array>(a.attributes[i]->as.Arr()));
-            break;
-        case Type::Object:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Object>(a.attributes[i]->as.Obj()));
-            break;
-        case Type::String:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<String>(a.attributes[i]->as.Str()));
-            break;
-        case Type::Reference:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Reference>(a.attributes[i]->as.Ref()));
-            break;
-        case Type::Function:
-            this->attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i,
-                                                              std::make_unique<Function>(a.attributes[i]->as.Fun()));
-            break;
-        }
+        attributes[i] = std::make_unique<Attribute>(a.attributes[i]->name, *this, i);
+        *attributes[i] = *a.attributes[i];
     }
     return *this;
 }
@@ -278,6 +234,8 @@ Number Attribute::operator==(const Attribute &a) const
         return Number(0);
     switch (a.type)
     {
+    case Type::Null:
+        return Number(1);
     case Type::Number:
         return this->as.Num() == a.as.Num();
     case Type::Array:

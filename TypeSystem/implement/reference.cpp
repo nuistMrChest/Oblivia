@@ -8,15 +8,28 @@
 #include "../variable.h"
 #include <algorithm>
 #include <iostream>
+#include <unordered_set>
 
 namespace Oblivia
 {
 void Reference::print(std::ostream &os) const
 {
+    static thread_local std::unordered_set<const ValueType *> printing;
     if (refed)
     {
+        if (!printing.insert(ref).second)
+        {
+            os << "<cyclic reference>";
+            return;
+        }
         switch (*ref_type)
         {
+        case Type::Null:
+            os << "null";
+            break;
+        case Type::Reference:
+            os << ref->Ref();
+            break;
         case Type::Number:
             os << ref->Num();
             break;
@@ -32,10 +45,11 @@ void Reference::print(std::ostream &os) const
         default:
             os << "";
         }
+        printing.erase(ref);
     }
     else
     {
-        os << "null reference";
+        os << "null";
     }
 }
 
@@ -67,18 +81,24 @@ Reference::Reference(const Reference &a)
     this->type = a.type;
     this->refed = a.refed;
     this->ref_type = a.ref_type;
-    this->ref->refed_by.push_back(this);
+    if (ref)
+        ref->refed_by.push_back(this);
     this->calculatable = a.calculatable;
 }
 
-// !function! 重新绑定时先注销旧目标，确保旧目标销毁时不会将新绑定置为 null。
 Reference &Reference::operator=(const Reference &a)
 {
+    if (this == &a)
+        return *this;
+    if (ref)
+        std::erase(ref->refed_by, this);
+    calculatable = a.calculatable;
     this->ref = a.ref;
     this->type = a.type;
     this->refed = a.refed;
     this->ref_type = a.ref_type;
-    this->ref->refed_by.push_back(this);
+    if (ref)
+        ref->refed_by.push_back(this);
     return *this;
 }
 

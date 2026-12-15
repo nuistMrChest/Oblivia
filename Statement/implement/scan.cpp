@@ -40,7 +40,11 @@ Situation Scan::execute(Expression &ret, ExecuteResult &result, bool included)
     tmp.pop_back();
     tmp.erase(tmp.begin());
     Expression e(tmp, scope_level);
-    e.calculate();
+    auto status = e.calculate();
+    if (status != Situation::Success)
+        return status;
+    if (e.v.storage)
+        return Situation::NotAssignable;
     if (e.v.type != TokenType::Identifier && e.v.type != TokenType::Variable && e.v.type != TokenType::ArrayElement &&
         e.v.type != TokenType::ObjectAttribute)
         return Situation::NotAssignable;
@@ -49,6 +53,7 @@ Situation Scan::execute(Expression &ret, ExecuteResult &result, bool included)
     std::string tmp_s;
     std::getline(std::cin, tmp_s);
     val.v = std::make_unique<String>(tmp_s);
+    val.sync();
     return Situation::Success;
 }
 

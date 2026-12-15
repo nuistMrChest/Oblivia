@@ -6,7 +6,7 @@ namespace Oblivia
 {
 bool Borrow::isLegal(const Tokens &t)
 {
-    if (t[0].str != "borrow")
+    if (t.size() < 5 || t[0].str != "borrow")
         return false;
     if (t[t.size() - 1].type != TokenType::SemiColon)
         return false;

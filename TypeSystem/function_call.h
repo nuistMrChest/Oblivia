@@ -4,12 +4,14 @@
 #define FUNCTION_CALL_H
 
 #include "value.h"
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace Oblivia
 {
 class Expression;
+struct Token;
 enum class Situation;
 
 struct ValueType;
@@ -18,15 +20,13 @@ class Number;
 class FunctionCall : public Value
 {
   public:
-    std::string name;
+    std::shared_ptr<const Expression> target;
     std::vector<Expression> arguments;
-    Situation call(Expression &res);
+    Situation call(Token &res, size_t level) const;
 
     FunctionCall();
-    FunctionCall(const std::string &n, const std::vector<Expression> &as);
-    void print(std::ostream &os) const;
 
-    Number getNumber(const ValueType &a, Type t);
+    void print(std::ostream &os) const;
 };
 } // namespace Oblivia
 

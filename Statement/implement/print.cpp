@@ -42,6 +42,8 @@ Situation Print::execute(Expression &ret, ExecuteResult &result, bool included)
     Situation si = e.calculate();
     if (si != Situation::Success)
         return si;
+    if (getTrueType(e.v, scope_level) == Type::Reference)
+        return Situation::NotValue;
     std::cout << e;
     return Situation::Success;
 }

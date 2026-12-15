@@ -26,7 +26,7 @@ class ArrayElement : public Calculatable
   public:
     Type type;
     Type getType() const;
-    ValueType as;
+    ValueType as{type, calculatable};
     ArrayElement();
     ArrayElement(const Array &f, size_t i);
     ArrayElement(const Array &f, size_t i, const Number &a);

@@ -10,6 +10,8 @@
 
 namespace Oblivia
 {
+ValueType *resolve(ValueType *v);
+Token snapshot(const Token &a, size_t level);
 bool isExpression(const Tokens &a);
 ValueType getValueType(const Token &a, size_t level);
 ValueType &getValueTypeRef(Token &a, size_t level);

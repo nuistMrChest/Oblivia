@@ -26,4 +26,5 @@ int main(int argc, char **argv)
         std::string path = argv[1];
         interpreter(path);
     }
+    Variable::clearScope(1);
 }

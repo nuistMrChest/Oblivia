@@ -27,8 +27,10 @@ Situation Else::execute(Expression &ret, ExecuteResult &result, bool included)
 {
     result = ExecuteResult::Other;
     if (linked)
-        // !function! 将分支执行错误和返回信号传给上层。
-        f->execute(ret, result);
+    {
+        ScopeGuard guard(scope_level + 1);
+        return f->execute(ret, result);
+    }
     return Situation::Success;
 }
 

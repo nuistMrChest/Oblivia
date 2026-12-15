@@ -62,10 +62,12 @@ Situation If::execute(Expression &ret, ExecuteResult &result, bool included)
     if (bs != Situation::Success)
         return bs;
     if (jb)
-        // !function! 将所选分支的执行错误和返回信号传给上层。
-        t->execute(ret, result);
+    {
+        ScopeGuard guard(scope_level + 1);
+        return t->execute(ret, result);
+    }
     else if (have_else)
-        e->execute(ret, result);
+        return e->execute(ret, result);
     return Situation::Success;
 }
 
