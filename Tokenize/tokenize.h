@@ -3,127 +3,110 @@
 #ifndef TOKENIZE_H
 #define TOKENIZE_H
 
-#include<string>
-#include<vector>
-#include"../TypeSystem/type_system.h"
-#include<iostream>
-#include"../Situation/situation.h"
-#include<variant>
-#include<memory>
+#include "../Situation/situation.h"
+#include "../TypeSystem/type_system.h"
+#include <iostream>
+#include <memory>
+#include <string>
+#include <variant>
+#include <vector>
 
-namespace Oblivia{
-    typedef std::vector<std::string>Words;
+namespace Oblivia
+{
+typedef std::vector<std::string> Words;
 
-    inline const Words keywords={
-        "let",
-        "print",
-        "scan",
-        "if",
-        "else",
-        "while",
-        "break",
-        "continue",
-        "borrow",
-        "move",
-        "include",
-        "return",
-        "ifn"
-    };
+inline const Words keywords = {"let",      "print",  "scan", "if",      "else",   "while", "break",
+                               "continue", "borrow", "move", "include", "return", "ifn"};
 
-    enum class TokenType{
-        Null,
+enum class TokenType
+{
+    // !function! 保留内部占位状态，另设 NullLiteral 表示用户写出的 null。
+    Null,
 
-        Value,
-        
-        Number,
-        Identifier,
-        Operator,
-        Paren,
-        Bracket,
-        Brace,
-        Arrow,
-        Colon,
-        Comma,
-        SemiColon,
+    Value,
 
-        BadToken,
-        
-        Variable,
-        ArrayElement,
-        ObjectAttribute,
-        FunctionCall,
+    Number,
+    Identifier,
+    Operator,
+    Paren,
+    Bracket,
+    Brace,
+    Arrow,
+    Colon,
+    Comma,
+    SemiColon,
 
-        DoubleQuote,
-        BackSlash,
-        String,
-        Space,
+    BadToken,
 
-        Caret,
-        At,
+    Variable,
+    ArrayElement,
+    ObjectAttribute,
+    FunctionCall,
 
-        Object,
-        Array,
+    DoubleQuote,
+    BackSlash,
+    String,
+    Space,
 
-        Reference,
+    Caret,
+    At,
 
-        LineBreak
-    };
+    Object,
+    Array,
 
-    std::ostream&operator<<(std::ostream&os,const TokenType&a);
+    Reference,
 
-    Situation tokenize(Words&r,const std::string&a);
+    LineBreak
+};
 
-    struct Token{
-        std::string str;
-        size_t line;
-        TokenType type;
-        struct TokenValue{
-            std::variant<
-                Number,
-                Variable*,
-                ArrayElement*,
-                Attribute*,
-                Operator,
-                String,
-                Object,
-                Array,
-                Reference,
-                FunctionCall
-            >v;
+std::ostream &operator<<(std::ostream &os, const TokenType &a);
 
-            Number&num();
-            Variable&var();
-            ArrayElement&ele();
-            Attribute&att();
-            Operator&ope();
-            String&str();
-            Object&obj();
-            Array&arr();
-            Reference&ref();
-            FunctionCall&fc();
+Situation tokenize(Words &r, const std::string &a);
 
-            const Number&num()const;
-            const Variable&var()const;
-            const ArrayElement&ele()const;
-            const Attribute&att()const;
-            const Operator&ope()const;
-            const String&str()const;
-            const Object&obj()const;
-            const Array&arr()const;
-            const Reference&ref()const;
-            const FunctionCall&fc()const;
-        }as;
-        Token();
-        Token(size_t l);
-    };
+struct Token
+{
+    std::string str;
+    size_t line;
+    TokenType type;
+    struct TokenValue
+    {
+        std::variant<Number, Variable *, ArrayElement *, Attribute *, Operator, String, Object, Array, Reference,
+                     FunctionCall>
+            v;
 
-    typedef std::vector<Token> Tokens;
+        Number &num();
+        Variable &var();
+        ArrayElement &ele();
+        Attribute &att();
+        Operator &ope();
+        String &str();
+        Object &obj();
+        Array &arr();
+        Reference &ref();
+        FunctionCall &fc();
 
-    Situation processToken(Tokens&r,const Words&a);
+        const Number &num() const;
+        const Variable &var() const;
+        const ArrayElement &ele() const;
+        const Attribute &att() const;
+        const Operator &ope() const;
+        const String &str() const;
+        const Object &obj() const;
+        const Array &arr() const;
+        const Reference &ref() const;
+        const FunctionCall &fc() const;
+    } as;
+    Token();
+    Token(size_t l);
+};
 
-    Situation processFunctionCall(Token&r,const Tokens&a);
+typedef std::vector<Token> Tokens;
 
-    Situation processLiteral(Tokens&r,const Tokens&a);
-}
+Situation processToken(Tokens &r, const Words &a);
+
+Situation processFunctionCall(Token &r, const Tokens &a);
+
+Situation processLiteral(Tokens &r, const Tokens &a);
+} // namespace Oblivia
 
 #endif

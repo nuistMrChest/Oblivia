@@ -3,10 +3,11 @@
 #ifndef INTERPRETER_H
 #define INTERPRETER_H
 
-#include<string>
+#include <string>
 
-namespace Oblivia{
-    void interpreter(const std::string&path);
+namespace Oblivia
+{
+void interpreter(const std::string &path);
 }
 
 #endif

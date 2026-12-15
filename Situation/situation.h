@@ -3,58 +3,60 @@
 #ifndef SITUATION_H
 #define SITUATION_H
 
-#include<iostream>
+#include <iostream>
 
-namespace Oblivia{
-    enum class Situation{
-        Test,
+namespace Oblivia
+{
+enum class Situation
+{
+    Test,
 
-        Success,
-        
-        BadToken,
-        FailedCalaulation,
-        BadStatement,
-        BuildFailed,
-        FailedReverse,
-        BadUnaryOperator,
-        NotCalcutalable,
-        VariableNotFound,
-        NotValue,
-        BadBinaryOperator,
-        NotAssignable,
-        NotAssigner,
-        NotArray,
-        BadIndexing,
-        NotObject,
-        BadAttribute,
-        BadString,
-        BadLiteral,
-        BadObjectLiteral,
-        BadArrayLiteral,
-        NotBoolean,
-        UnlinkedElse,
+    Success,
 
-        NotString,
-        IlegalStatement,
+    BadToken,
+    FailedCalaulation,
+    BadStatement,
+    BuildFailed,
+    FailedReverse,
+    BadUnaryOperator,
+    NotCalcutalable,
+    VariableNotFound,
+    NotValue,
+    BadBinaryOperator,
+    NotAssignable,
+    NotAssigner,
+    NotArray,
+    BadIndexing,
+    NotObject,
+    BadAttribute,
+    BadString,
+    BadLiteral,
+    BadObjectLiteral,
+    BadArrayLiteral,
+    NotBoolean,
+    UnlinkedElse,
 
-        BadEscape,
+    NotString,
+    IlegalStatement,
 
-        NotOwner,
-        NotMovable,
+    BadEscape,
 
-        UsedIdentifier,
+    NotOwner,
+    NotMovable,
 
-        AttributeExist,
-        BadAttributeName,
-        BadPath,
-        UnpairedParen,
-        BadExpression,
+    UsedIdentifier,
 
-        BadFunctionCall,
-        BadArgument
-    };
+    AttributeExist,
+    BadAttributeName,
+    BadPath,
+    UnpairedParen,
+    BadExpression,
 
-    std::ostream&operator<<(std::ostream&os,const Situation&a);
-}
+    BadFunctionCall,
+    BadArgument
+};
+
+std::ostream &operator<<(std::ostream &os, const Situation &a);
+} // namespace Oblivia
 
 #endif

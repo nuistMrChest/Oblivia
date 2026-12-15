@@ -3,24 +3,31 @@
 #ifndef FUNCTION_CALL_H
 #define FUNCTION_CALL_H
 
-#include"value.h"
-#include<string>
-#include<vector>
+#include "value.h"
+#include <string>
+#include <vector>
 
-namespace Oblivia{
-    class Expression;
-    enum class Situation;
+namespace Oblivia
+{
+class Expression;
+enum class Situation;
 
-    class FunctionCall:public Value{
-        public:
-        std::string name;
-        std::vector<Expression>arguments;
-        Situation call(Expression&res);
+struct ValueType;
+class Number;
 
-        FunctionCall();
-        FunctionCall(const std::string&n,const std::vector<Expression>&as);
-        void print(std::ostream&os)const;
-    };
-}
+class FunctionCall : public Value
+{
+  public:
+    std::string name;
+    std::vector<Expression> arguments;
+    Situation call(Expression &res);
+
+    FunctionCall();
+    FunctionCall(const std::string &n, const std::vector<Expression> &as);
+    void print(std::ostream &os) const;
+
+    Number getNumber(const ValueType &a, Type t);
+};
+} // namespace Oblivia
 
 #endif
