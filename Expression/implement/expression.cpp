@@ -444,8 +444,7 @@ Situation operate(Token &res, Operator ope, Token &left, Token &right, size_t le
         if (!rightCal)
             return Situation::BadIndexing;
         auto number = toNumber(right, level);
-        float raw = number.getFloatValue();
-        if (!std::isfinite(raw) || raw < 0 || raw >= static_cast<float>(std::numeric_limits<size_t>::max()))
+        if (!number.validIndex(std::numeric_limits<size_t>::max()))
             return Situation::BadIndexing;
         size_t index = number.getSizeT();
         if (isString(left, level))

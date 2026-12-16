@@ -65,7 +65,7 @@ selects an element. See [02](../examples/02_values.obl).
 
 | Type | Example | Notes |
 | --- | --- | --- |
-| Number | `let n = 2.5;` | Single-precision floating point |
+| Number | `let n = 2.5;` | Exact integers, floating-point values, infinity and NaN |
 | String | `let word = "tea";` | A sequence of bytes in double quotes |
 | Array | `let row[3];` | Fixed length, zero-based indices |
 | Object | `let order@;` | Named attributes added at runtime |
@@ -100,12 +100,29 @@ destroys its local bindings, including on an early return or error.
 ### Numbers and conditions
 
 Use decimal numbers such as `0`, `12` and `3.5`. For negative values write
-`0 - 3`. Unary minus is unsupported. Division uses floating point, so `3 / 2`
-is `1.5`. Remainder follows `fmod`, so `(0 - 7) % 3` is `-1`.
+`0 - 3`. Unary minus is unsupported. All numeric values share one type.
 
-Conditions require a number, possibly through a reference. Zero is false.
-Every other number is true. Comparisons and logical operators produce `1`
-or `0`. There are no separate boolean literals.
+Integers from `-18446744073709551615` through `18446744073709551615` are
+stored exactly. Adding one to the upper bound promotes the result to
+`long double` instead of wrapping to zero. Floating-point precision varies
+by platform, so large values can lose precision after promotion.
+
+Division keeps an exact integer quotient when possible. For example,
+`6 / 3` gives `2` and `5 / 2` gives `2.5`. A floating-point result that is
+integral and in range returns to integer storage. Remainder takes the sign
+of the dividend, so `(0 - 7) % 3` gives `-1`.
+
+The largest `long double` magnitude is reserved for infinity. Reaching or
+exceeding it produces positive or negative infinity according to the sign.
+Dividing a positive or negative number by zero also yields the corresponding
+infinity. Expressions such as `0 / 0`, `5 % 0` and `inf - inf` (where
+`let inf = 1 / 0;`) produce NaN. NaN compares unequal to itself and all
+ordered comparisons with it are false.
+
+Conditions require a number, possibly through a reference. Zero and NaN
+are false. All other numbers, including both infinities, are true.
+Comparisons and logical operators produce `1` or `0`. There are no separate
+boolean literals. Try [12 Numbers](../examples/12_numbers.obl).
 
 ### Strings and input
 

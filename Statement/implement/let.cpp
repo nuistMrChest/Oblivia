@@ -78,9 +78,7 @@ Situation Let::execute(Expression &ret, ExecuteResult &result, bool included)
                 if (getType(val.v, scope_level) != Type::Number)
                     return Situation::BadIndexing;
                 auto number = getValueType(val.v, scope_level).Num();
-                float length = number.getFloatValue();
-                if (!std::isfinite(length) || length < 0 ||
-                    length >= static_cast<float>(std::numeric_limits<int>::max()))
+                if (!number.validIndex(std::numeric_limits<int>::max()))
                     return Situation::BadIndexing;
                 value.v = std::make_unique<Array>(number.getSizeT());
             }

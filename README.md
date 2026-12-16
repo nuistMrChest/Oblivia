@@ -6,7 +6,7 @@ Oblivia is a lightweight, dynamically typed scripting language with a C++23
 interpreter. Run a file, try statements in the REPL, or call an external
 program using the same syntax as an Oblivia function.
 
-[Language guide](docs/language.md) · [11 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
+[Language guide](docs/language.md) · [12 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
 
 ```text
 {
@@ -113,6 +113,7 @@ Try `/scope`, `/scope_up` and `/scope_down` to explore nested scopes.
 | Topic | What to try | Example |
 | --- | --- | --- |
 | Values | Declare variables with `let`, concatenate strings and compare against `null` | [Values](examples/02_values.obl) |
+| Numbers | Explore exact integers, automatic promotion, infinity and NaN | [Numbers](examples/12_numbers.obl) |
 | Expressions | Group arithmetic, combine comparisons and update values with compound assignments | [Operators](examples/03_operators.obl) |
 | Control flow | Use `if`, `else`, `while`, `break` and `continue` | [Control flow](examples/04_control_flow.obl) |
 | Containers | Index fixed-length arrays and add named fields to objects | [Arrays and objects](examples/05_containers.obl) |

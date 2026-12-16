@@ -60,7 +60,8 @@ class Runtime : public testing::Test
         return expr.calculate();
     }
 
-    /// Check both the runtime type and numeric result.
+    /// Check the numeric type and compare the result at float precision.
+    /// For exact large integers, evaluate an equality expression and check for one.
     void number(const std::string &source, float expected)
     {
         SCOPED_TRACE(source);

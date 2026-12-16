@@ -25,6 +25,7 @@ explains each construct. In the last column, commas separate output lines.
 | [09 Scan](09_scan.obl) | Reading a name and a badge number as strings | `Hello, Ada Lovelace!` then `Badge 007` |
 | [10 Include and execute](10_include_execute.obl) | Loading [definitions](support/prices.inc) and evaluating a string | `Total: 10` |
 | [11 External programs](11_external.obl) | Starting a [shell script](support/receipt.sh), reading stdout and handling failure | `Empty order: 0, Tea shop: 10, 1, Error: receipt unavailable` |
+| [12 Numbers](12_numbers.obl) | Exact integers, promotion, fractional division, infinity and NaN | `18446744073709551615, 1, 1, 2.5, 5, 1, 0` |
 
 ## 02 — Strings and missing values
 

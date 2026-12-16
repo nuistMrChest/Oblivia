@@ -30,6 +30,37 @@ INSTANTIATE_TEST_SUITE_P(Expression, Calculation,
                                          NumericCase{"null!=0", 1}, NumericCase{R"(null=="null")", 0},
                                          NumericCase{R"(null=="")", 0}, NumericCase{R"("ab"+"cd"=="abcd")", 1}));
 
+TEST_F(Runtime, NumberPrecisionAndPromotion)
+{
+    ASSERT_EQ(run("let largest = 18446744073709551615;"), Situation::Success);
+    number("largest - 18446744073709551614", 1);
+    number("(0 - largest) % 10", -5);
+    number("largest / 3 == 6148914691236517205", 1);
+    ASSERT_EQ(run("let promoted = largest;"), Situation::Success);
+    ASSERT_EQ(run("promoted += 1;"), Situation::Success);
+    number("promoted > largest", 1);
+    number("promoted < (1 / 0)", 1);
+    ASSERT_EQ(run("promoted = 5 / 2;"), Situation::Success);
+    number("promoted", 2.5);
+    ASSERT_EQ(run("promoted *= 2;"), Situation::Success);
+    number("promoted == 5", 1);
+}
+
+TEST_F(Runtime, NumberInfinityAndNaN)
+{
+    ASSERT_EQ(run("let inf = 1 / 0;"), Situation::Success);
+    ASSERT_EQ(run("let invalid = inf - inf;"), Situation::Success);
+    number("(0 - 1) / 0 < 0", 1);
+    number("inf + 1 == inf", 1);
+    number("invalid == invalid", 0);
+    number("invalid != invalid", 1);
+    number("!invalid", 1);
+    number("!(0 / 0)", 1);
+    ASSERT_EQ(run("let items[2];"), Situation::Success);
+    EXPECT_EQ(run("print items[invalid];"), Situation::BadIndexing);
+    EXPECT_EQ(run("let oversized[inf];"), Situation::BadIndexing);
+}
+
 struct Failure
 {
     const char *source;

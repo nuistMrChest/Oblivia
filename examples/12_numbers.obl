@@ -1,0 +1,29 @@
+{
+    // Adjacent integers are distinct even at the 64-bit boundary.
+    let largest = 18446744073709551615;
+    print largest;
+    print "\n";
+    print largest - 18446744073709551614;
+    print "\n";
+
+    // Adding one promotes the value instead of wrapping to zero.
+    let next = largest;
+    next += 1;
+    print next > largest;
+    print "\n";
+
+    let share = 5 / 2;
+    print share;
+    print "\n";
+    share *= 2;
+    print share;
+    print "\n";
+
+    // Infinity exceeds every finite value. NaN compares unequal to itself.
+    let inf = 1 / 0;
+    print inf > next;
+    print "\n";
+    let invalid = inf - inf;
+    print invalid == invalid;
+    print "\n";
+}

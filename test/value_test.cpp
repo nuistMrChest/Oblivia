@@ -1,6 +1,7 @@
 // Copyright (c) 2026 MrChest
 // Licensed under the MIT License
 #include "runtime_test.h"
+#include <cmath>
 #include <limits>
 
 namespace Oblivia::Tests
@@ -24,6 +25,42 @@ TEST(Numbers, CompoundOperationsMutateAndReturnSelf)
     n /= Number(2);
     n %= Number(5);
     EXPECT_FLOAT_EQ(n.getFloatValue(), 2);
+}
+
+TEST(Numbers, ExactIntegersAndPromotion)
+{
+    const Number max("18446744073709551615.0");
+    std::ostringstream out;
+    out << max << " " << (Number(0) - max);
+    EXPECT_EQ(out.str(), "18446744073709551615 -18446744073709551615");
+    EXPECT_TRUE(max - Number("18446744073709551614") == Number(1));
+    EXPECT_TRUE(max % Number(10) == Number(5));
+    EXPECT_TRUE(max / Number(3) == Number(6148914691236517205ULL));
+    EXPECT_TRUE(max + Number(1) > max);
+    EXPECT_TRUE(max * Number(2) > max);
+    EXPECT_TRUE(Number(1.5L) + Number(1.5L) == Number(3));
+    EXPECT_TRUE(Number(-3) < Number(-2.5L));
+    EXPECT_TRUE(Number(-2.5L) < Number(-2));
+    EXPECT_FALSE(Number(-1e-50L).validIndex(10));
+    EXPECT_TRUE(Number(9.99L).validIndex(10));
+}
+
+TEST(Numbers, ReservedMagnitudeAndSpecialValues)
+{
+    constexpr auto limit = std::numeric_limits<long double>::max();
+    const Number finite(std::nextafter(limit, 0.L));
+    const Number inf = Number(1) / Number(0);
+    EXPECT_TRUE(finite < inf);
+    EXPECT_TRUE(Number(limit) == inf);
+    EXPECT_TRUE(Number(-limit) == Number(-1) / Number(0));
+    EXPECT_TRUE(finite * Number(2) == inf);
+    EXPECT_TRUE(finite * Number(-2) == Number(-limit));
+    EXPECT_FALSE(inf.validIndex(10));
+    const Number nan = inf - inf;
+    EXPECT_FALSE(bool(nan));
+    EXPECT_FALSE(nan == nan);
+    EXPECT_FALSE(nan <= inf);
+    EXPECT_FALSE(nan.validIndex(10));
 }
 
 TEST(Strings, ConcatenationKeepsInputsAndIndexReturnsOneByte)

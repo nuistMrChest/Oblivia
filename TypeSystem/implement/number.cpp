@@ -1,308 +1,251 @@
 // Copyright (c) 2026 MrChest
 // Licensed under the MIT License
 #include "../number.h"
-#include <math.h>
+#include <charconv>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
 
 namespace Oblivia
 {
+namespace
+{
+constexpr auto maxInteger = std::numeric_limits<unsigned long long>::max();
+// Comparing with a converted maxInteger can round it up to 2^64.
+constexpr long double integerLimit = 0x1p64L;
+static_assert(std::numeric_limits<unsigned long long>::digits == 64);
+} // namespace
 
 Number::Number()
 {
-    this->type = Type::Number;
-    this->value = 0;
+    type = Type::Number;
     calculatable = true;
 }
 
-Number::Number(float a)
+Number::Number(long double n) : Number()
 {
-    this->type = Type::Number;
-    this->value = a;
-    calculatable = true;
+    negative = n < 0;
+    const auto magnitude = std::abs(n);
+    if (std::isnan(n))
+        value = NaN{};
+    else if (magnitude >= std::numeric_limits<Decimal>::max())
+        value = Infinity{};
+    else if (magnitude < integerLimit && std::trunc(magnitude) == magnitude)
+        value = static_cast<Integer>(magnitude);
+    else
+        value = magnitude;
 }
 
-Number::Number(const std::string &a)
+Number::Number(const std::string &text) : Number()
 {
-    float tmp = 0.0f;
-    int frac_digits = 0;
-    bool after_dot = false;
-    for (int i = 0; i < a.length(); i++)
+    // Parse integral spellings (including trailing decimal zeros) without
+    // rounding.
+    const auto begin = text.data() + (text.starts_with('-') || text.starts_with('+'));
+    const auto end = text.data() + text.size();
+    Integer n;
+    auto [ptr, error] = std::from_chars(begin, end, n);
+    if (error == std::errc{} &&
+        (ptr == end || (*ptr == '.' && text.find_first_not_of('0', ptr - text.data() + 1) == std::string::npos)))
     {
-        if (a[i] == '.')
-        {
-            after_dot = true;
-            continue;
-        }
-        tmp = tmp * 10.0f + (a[i] - '0');
-        if (after_dot)
-            frac_digits++;
+        value = n;
+        negative = n && text.starts_with('-');
+        return;
     }
-    while (frac_digits--)
-        tmp *= 0.1f;
-    value = tmp;
-    this->type = Type::Number;
-    calculatable = true;
+    *this = Number(std::strtold(text.c_str(), nullptr));
 }
 
-float Number::getFloatValue()
+long double Number::decimal() const
 {
-    return this->value;
+    Decimal n;
+    if (auto i = std::get_if<Integer>(&value))
+        n = static_cast<Decimal>(*i);
+    else if (auto d = std::get_if<Decimal>(&value))
+        n = *d;
+    else if (std::holds_alternative<Infinity>(value))
+        n = std::numeric_limits<Decimal>::infinity();
+    else
+        n = std::numeric_limits<Decimal>::quiet_NaN();
+    return negative ? -n : n;
 }
 
-Number Number::operator+(const Number &a)
+float Number::getFloatValue() const
 {
-    return Number(this->value + a.value);
+    const auto n = decimal();
+    if (std::abs(n) > std::numeric_limits<float>::max())
+        return negative ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity();
+    return static_cast<float>(n);
 }
 
-Number Number::operator-(const Number &a)
+bool Number::validIndex(size_t exclusiveLimit) const
 {
-    return Number(this->value - a.value);
-}
-
-Number Number::operator*(const Number &a)
-{
-    return Number(this->value * a.value);
-}
-
-Number Number::operator/(const Number &a)
-{
-    return Number(this->value / a.value);
-}
-
-Number Number::operator%(const Number &a)
-{
-    Number tmp;
-    tmp.value = fmod(this->value, a.value);
-    return tmp;
-}
-
-Number &Number::operator=(const Number &a)
-{
-    this->value = a.value;
-    this->type = a.type;
-    this->calculatable = a.calculatable;
-    return *this;
-}
-
-Number &Number::operator+=(const Number &a)
-{
-    this->value += a.value;
-    this->type = a.type;
-    this->calculatable = a.calculatable;
-    return *this;
-}
-
-Number &Number::operator-=(const Number &a)
-{
-    this->value -= a.value;
-    this->type = a.type;
-    this->calculatable = a.calculatable;
-    return *this;
-}
-
-Number &Number::operator*=(const Number &a)
-{
-    this->value *= a.value;
-    this->type = a.type;
-    this->calculatable = a.calculatable;
-    return *this;
-}
-
-Number &Number::operator/=(const Number &a)
-{
-    this->value /= a.value;
-    this->type = a.type;
-    this->calculatable = a.calculatable;
-    return *this;
-}
-
-Number &Number::operator%=(const Number &a)
-{
-    this->value = fmod(this->value, a.value);
-    this->type = a.type;
-    this->calculatable = a.calculatable;
-    return *this;
-}
-
-Number Number::operator>(const Number &a)
-{
-    if (this->value > a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator<(const Number &a)
-{
-    if (this->value < a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator>=(const Number &a)
-{
-    if (this->value >= a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator<=(const Number &a)
-{
-    if (this->value <= a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator==(const Number &a)
-{
-    if (this->value == a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator!=(const Number &a)
-{
-    if (this->value != a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator&&(const Number &a)
-{
-    if (this->value != 0 && a.value != 0)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator||(const Number &a)
-{
-    if (this->value != 0 || a.value != 0)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator!()
-{
-    return Number(!bool(*this));
-}
-
-void Number::print(std::ostream &os) const
-{
-    os << this->value;
-}
-
-Number &Number::getNumber()
-{
-    return *this;
-}
-
-const Number &Number::getConstNumber() const
-{
-    return *this;
-}
-
-Number::Number(const Number &a)
-{
-    this->type = a.type;
-    this->value = a.value;
-    calculatable = true;
-}
-
-Number::operator bool() const
-{
-    if (isnan(value))
-        return false;
-    return value != 0.0;
+    return !negative && compare(Number(exclusiveLimit)) < 0;
 }
 
 size_t Number::getSizeT() const
 {
-    return value;
+    if (negative)
+        return 0;
+    if (auto i = std::get_if<Integer>(&value))
+        return static_cast<size_t>(*i);
+    if (auto d = std::get_if<Decimal>(&value); d && *d < std::ldexp(1.L, std::numeric_limits<size_t>::digits))
+        return static_cast<size_t>(*d);
+    return 0;
 }
 
-Number Number::operator+(const Number &a) const
+void Number::print(std::ostream &os) const
 {
-    return Number(this->value + a.value);
+    if (auto i = std::get_if<Integer>(&value))
+    {
+        if (negative)
+            os << '-';
+        os << *i;
+    }
+    else
+        os << decimal();
 }
 
-Number Number::operator-(const Number &a) const
+Number::operator bool() const
 {
-    return Number(this->value - a.value);
+    return !std::holds_alternative<NaN>(value) && decimal() != 0;
 }
 
-Number Number::operator*(const Number &a) const
+Number Number::add(const Number &other, bool subtract) const
 {
-    return Number(this->value * a.value);
+    auto a = std::get_if<Integer>(&value);
+    auto b = std::get_if<Integer>(&other.value);
+    if (a && b)
+    {
+        if (negative != (other.negative != subtract))
+        {
+            Number result(*a >= *b ? *a - *b : *b - *a);
+            result.negative = *a != *b && (negative != (*a < *b));
+            return result;
+        }
+        if (*a <= maxInteger - *b)
+        {
+            Number result(*a + *b);
+            result.negative = negative && (*a || *b);
+            return result;
+        }
+    }
+    return Number(subtract ? decimal() - other.decimal() : decimal() + other.decimal());
 }
 
-Number Number::operator/(const Number &a) const
+Number Number::operator+(const Number &other) const
 {
-    return Number(this->value / a.value);
+    return add(other, false);
+}
+Number Number::operator-(const Number &other) const
+{
+    return add(other, true);
 }
 
-Number Number::operator%(const Number &a) const
+Number Number::operator*(const Number &other) const
 {
-    Number tmp;
-    tmp.value = fmod(this->value, a.value);
-    return tmp;
+    auto a = std::get_if<Integer>(&value);
+    auto b = std::get_if<Integer>(&other.value);
+    if (a && b && (!*b || *a <= maxInteger / *b))
+    {
+        Number result(*a * *b);
+        result.negative = *a && *b && negative != other.negative;
+        return result;
+    }
+    return Number(decimal() * other.decimal());
 }
 
-Number Number::operator>(const Number &a) const
+Number Number::operator/(const Number &other) const
 {
-    if (this->value > a.value)
-        return Number(1);
-    return Number(0);
+    auto a = std::get_if<Integer>(&value);
+    auto b = std::get_if<Integer>(&other.value);
+    if (a && b && *b && *a % *b == 0)
+    {
+        Number result(*a / *b);
+        result.negative = *a && negative != other.negative;
+        return result;
+    }
+    if (b && !*b)
+    {
+        if (!bool(*this))
+            return Number(std::numeric_limits<Decimal>::quiet_NaN());
+        auto infinity = std::numeric_limits<Decimal>::infinity();
+        return Number(negative ? -infinity : infinity);
+    }
+    return Number(decimal() / other.decimal());
 }
 
-Number Number::operator<(const Number &a) const
+Number Number::operator%(const Number &other) const
 {
-    if (this->value < a.value)
-        return Number(1);
-    return Number(0);
+    auto a = std::get_if<Integer>(&value);
+    auto b = std::get_if<Integer>(&other.value);
+    if (a && b && *b)
+    {
+        Number result(*a % *b);
+        result.negative = negative && *a % *b != 0;
+        return result;
+    }
+    if ((b && !*b) || std::holds_alternative<Infinity>(value))
+        return Number(std::numeric_limits<Decimal>::quiet_NaN());
+    if (std::holds_alternative<Infinity>(other.value))
+        return *this;
+    return Number(std::fmod(decimal(), other.decimal()));
 }
 
-Number Number::operator>=(const Number &a) const
+std::partial_ordering Number::compare(const Number &other) const
 {
-    if (this->value >= a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator<=(const Number &a) const
-{
-    if (this->value <= a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator==(const Number &a) const
-{
-    if (this->value == a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator!=(const Number &a) const
-{
-    if (this->value != a.value)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator&&(const Number &a) const
-{
-    if (this->value != 0 && a.value != 0)
-        return Number(1);
-    return Number(0);
-}
-
-Number Number::operator||(const Number &a) const
-{
-    if (this->value != 0 || a.value != 0)
-        return Number(1);
-    return Number(0);
+    using Order = std::partial_ordering;
+    if (std::holds_alternative<NaN>(value) || std::holds_alternative<NaN>(other.value))
+        return Order::unordered;
+    if (negative != other.negative)
+        return negative ? Order::less : Order::greater;
+    auto a = std::get_if<Integer>(&value);
+    auto b = std::get_if<Integer>(&other.value);
+    if (!a && !b)
+        return decimal() <=> other.decimal();
+    if (!a)
+        return 0 <=> other.compare(*this);
+    Order order = Order::less;
+    if (b)
+        order = *a <=> *b;
+    // A decimal below the integer limit always has a fractional part.
+    else if (auto d = std::get_if<Decimal>(&other.value); d && *d < integerLimit)
+        order = *a <= static_cast<Integer>(*d) ? Order::less : Order::greater;
+    return negative ? 0 <=> order : order;
 }
 
 Number Number::operator!() const
 {
     return Number(!bool(*this));
+}
+Number Number::operator==(const Number &other) const
+{
+    return Number(compare(other) == 0);
+}
+Number Number::operator!=(const Number &other) const
+{
+    return Number(compare(other) != 0);
+}
+Number Number::operator<(const Number &other) const
+{
+    return Number(compare(other) < 0);
+}
+Number Number::operator>(const Number &other) const
+{
+    return Number(compare(other) > 0);
+}
+Number Number::operator<=(const Number &other) const
+{
+    return Number(compare(other) <= 0);
+}
+Number Number::operator>=(const Number &other) const
+{
+    return Number(compare(other) >= 0);
+}
+Number Number::operator&&(const Number &other) const
+{
+    return Number(bool(*this) && bool(other));
+}
+Number Number::operator||(const Number &other) const
+{
+    return Number(bool(*this) || bool(other));
 }
 } // namespace Oblivia
