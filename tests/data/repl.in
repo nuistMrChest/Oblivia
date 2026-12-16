@@ -1,0 +1,32 @@
+ifn good(x){return x+1;}
+ifn bad(){let x=1;borrow x,r;return r;}
+bad();
+ifn nested(){let a # 1;let x;borrow x,r;a[0]=r;return a;}
+nested();
+let arr # 1;
+print arr[0]+(arr=3);
+ifn fail(){let x;return unknown;}
+fail();
+fail();
+print good(3);
+return;
+ifn jump(){break;}
+jump();
+ifn duplicate(x,x){}
+good(1,);
+good(;
+good();
+print missing==null;
+let x=null;
+x();
+x=good;
+print null<1;
+x+=1;
+print x;
+print !null;
+print null+1;
+if null:print 1;
+borrow x,r;
+x=r;
+r();
+/exit

@@ -349,13 +349,13 @@ fixed startup arguments. Each call starts a fresh process and waits for
 it to finish. The interpreter passes arguments directly without a shell.
 There is no timeout.
 
-Run [11](../examples/11_external.obl) from the repository root with Python 3
-available as `python3`. Its [helper](../examples/support/receipt.py) always
+Run [11](../examples/11_external.obl) from the repository root with a POSIX shell
+available as `sh`. Its [helper](../examples/support/receipt.sh) always
 prints at least one line on success.
 
 ```text
 {
-    ofn receipt "python3" "examples/support/receipt.py" "Tea shop" "";
+    ofn receipt "sh" "examples/support/receipt.sh" "Tea shop" "";
     let lines = receipt(6, "4");
     if lines[0] == null: print lines[1];
     else print lines[0] + ": " + lines[1] + "\n";

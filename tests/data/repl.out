@@ -1,0 +1,35 @@
+Oblivia REPL v0.6.0
+By MrChest from NUIST
+Type "/help" for help
+>>Success
+>>Success
+>>BadArgument
+>>Success
+>>BadArgument
+>>Success
+>>NotValue
+>>Success
+>>VariableNotFound
+>>VariableNotFound
+>>4Success
+>>BadStatement
+>>Success
+>>BadStatement
+>>Ilegal Statement
+>>BadArgument
+>>UnpairedParen
+>>BadArgument
+>>VariableNotFound
+>>Success
+>>BadFunctionCall
+>>NotAssigner
+>>NotCalcutalable
+>>NotCalcutalable
+>>nullSuccess
+>>NotCalcutalable
+>>NotCalcutalable
+>>NotBoolean
+>>Success
+>>Success
+>>BadFunctionCall
+>>

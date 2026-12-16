@@ -24,7 +24,7 @@ explains each construct. In the last column, commas separate output lines.
 | [08 Call order](08_call_order.obl) | Dynamic scope, side effects, loop conditions, empty returns | `42, 4, 0, 3, -1, 7, 0` |
 | [09 Scan](09_scan.obl) | Reading a name and a badge number as strings | `Hello, Ada Lovelace!` then `Badge 007` |
 | [10 Include and execute](10_include_execute.obl) | Loading [definitions](support/prices.inc) and evaluating a string | `Total: 10` |
-| [11 External programs](11_external.obl) | Starting a [Python program](support/receipt.py), reading stdout and handling failure | `Empty order: 0, Tea shop: 10, 1, Error: receipt unavailable` |
+| [11 External programs](11_external.obl) | Starting a [shell script](support/receipt.sh), reading stdout and handling failure | `Empty order: 0, Tea shop: 10, 1, Error: receipt unavailable` |
 
 ## 02 — Strings and missing values
 
@@ -50,6 +50,9 @@ printf 'Ada Lovelace\n007\n' | ./build/oblivia examples/09_scan.obl
 
 ## 11 — External programs
 
-This example needs Python 3. If your interpreter is named `python` or lives
-outside `PATH`, change `"python3"` in both declarations. The final call
+This example needs POSIX `sh` and `awk` on `PATH`. The final call
 deliberately exits with status 1 to demonstrate how the caller reads stderr.
+
+On Windows, run `build_windows\oblivia.exe examples\11_external_windows.obl`
+from the repository root. It calls [receipt.bat](support/receipt.bat)
+through `cmd.exe` and produces the same output.

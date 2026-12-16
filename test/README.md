@@ -7,13 +7,12 @@ dependencies. On Debian, the development package is `libgtest-dev`.
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build
-ctest --test-dir build -L unit --no-tests=error --output-on-failure
+ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
-The `unit` label selects the GoogleTest cases. When Python 3 is available,
-CMake also registers a separate `functions` test that expects
-`tests/functions.py`. This checkout does not include that script, so an
-unfiltered CTest run can fail even when every GoogleTest case passes.
+The `unit` label selects only the GoogleTest cases. With POSIX `sh` on `PATH`,
+CMake also registers `tests/functions.sh` as the `functions` test. It uses
+standard Unix utilities and checks scripts, REPL recovery and process I/O.
 
 Multi-configuration generators need the
 matching build configuration, for example `--config Release` for the build
@@ -45,3 +44,20 @@ Run shuffled repetitions in one process to check for state leaking between tests
 Install Doxygen before configuring, then run
 `cmake --build build --target api_docs`. Open `build/api/html/index.html`.
 Generated pages stay inside the build directory.
+
+### Windows and Wine
+
+On Windows, CTest runs `tests\functions.bat` with `cmd.exe`. It checks
+recursion, evaluation order, references, the Windows receipt example and
+REPL error recovery. The shell suite also exercises argument quoting and
+large pipes. Run the batch suite directly from the repository root with
+
+```bat
+tests\functions.bat build_windows\oblivia.exe
+```
+
+For a Windows executable built on Linux, use
+
+```sh
+wine cmd /d /c 'tests\functions.bat build_windows\oblivia.exe'
+```

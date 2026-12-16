@@ -88,10 +88,26 @@ if(BUILD_TESTING AND (NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
     else()
         message(WARNING "GoogleTest not found. Install GTest to build the unit tests.")
     endif()
-    find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(Python3_Interpreter_FOUND)
-        add_test(NAME functions COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/functions.py" "$<TARGET_FILE:oblivia>")
+    if(WIN32)
+        set(test_interpreter "$<TARGET_FILE:oblivia>")
+        if(CMAKE_CROSSCOMPILING AND CMAKE_HOST_UNIX)
+            # Wine maps the host root to Z: by default.
+            set(test_interpreter "Z:${test_interpreter}")
+        endif()
+        add_test(NAME functions COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} cmd.exe /d /c
+            functions.bat "${test_interpreter}"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    else()
+        find_program(SH_EXECUTABLE NAMES sh)
+        if(SH_EXECUTABLE)
+            add_test(NAME functions COMMAND "${SH_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/functions.sh" "$<TARGET_FILE:oblivia>")
+        else()
+            message(WARNING "POSIX sh not found. Skipping the functions test.")
+        endif()
+    endif()
+    if(TEST functions)
+        set_tests_properties(functions PROPERTIES TIMEOUT 60)
     endif()
 endif()
 

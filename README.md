@@ -129,12 +129,13 @@ An `ofn` declaration fixes the executable and startup arguments. Each call
 starts a new process, writes one line per argument to stdin, closes stdin
 and waits for the program to finish.
 
-This example uses the bundled [receipt helper](examples/support/receipt.py).
-It requires Python 3 on `PATH`. Change `"python3"` to `"python"` if needed.
+This example uses the bundled [receipt helper](examples/support/receipt.sh).
+It requires a POSIX shell (`sh`) on `PATH`.
+On Windows, run [the batch version](examples/11_external_windows.obl) from the repository root.
 
 ```text
 {
-    ofn receipt "python3" "examples/support/receipt.py" "Tea shop" "";
+    ofn receipt "sh" "examples/support/receipt.sh" "Tea shop" "";
     let lines = receipt(6, "4");
     if lines[0] == null: print lines[1];
     else print lines[0] + ": " + lines[1] + "\n";
@@ -159,15 +160,15 @@ the interpreter's permissions.
 
 Install GoogleTest before configuring the build. On Debian the package is
 `libgtest-dev`. The tests link against the same `oblivia_core` library as the
-interpreter. Process tests use a compiled helper and run without Python.
+interpreter. The functions regression test uses `cmd.exe` on Windows and POSIX `sh` with standard Unix utilities elsewhere.
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build --parallel
-ctest --test-dir build -L unit --no-tests=error --output-on-failure
+ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
-For the Visual Studio build, use `ctest --test-dir build_windows_vs2026 -C Release -L unit --no-tests=error --output-on-failure`.
+For the Visual Studio build, use `ctest --test-dir build_windows_vs2026 -C Release --no-tests=error --output-on-failure`.
 See the [test guide](test/README.md) for individual suites and shuffled runs.
 To build only the interpreter and its core library, configure with
 `-DBUILD_TESTING=OFF`.

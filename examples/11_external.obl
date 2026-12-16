@@ -1,7 +1,7 @@
 {
-    // Run from the repository root with python3 on PATH.
-    ofn receipt "python3" "examples/support/receipt.py" "Tea shop" "";
-    ofn broken "python3" "examples/support/receipt.py" "Tea shop" "fail";
+    // Run from the repository root with sh on PATH.
+    ofn receipt "sh" "examples/support/receipt.sh" "Tea shop" "";
+    ofn broken "sh" "examples/support/receipt.sh" "Tea shop" "fail";
     ifn twice(n) { return n * 2; }
     ifn show(lines) {
         if lines[0] == null: {

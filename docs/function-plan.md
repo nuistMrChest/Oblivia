@@ -30,11 +30,11 @@ ofn 函数名 程序路径 启动参数0 启动参数1 ...;
 路径和启动参数必须使用字符串字面量，便于保留空格和空参数。例如：
 
 ```text
-ofn solve "python3" "./solve.py" "--verbose";
+ofn solve "sh" "./solve.sh" "--verbose";
 let result = solve(10, 20, "hello");
 ```
 
-程序为 `python3`，两个启动参数分别为 `./solve.py` 和 `--verbose`。调用实参按顺序写入标准输入（stdin），每个实参占一行，本例写入 `10\n20\nhello\n` 后关闭输入。若程序的标准输出（stdout）为 `30\nHELLO\nsuccess\n`，则返回字符串数组 `["30", "HELLO", "success"]`，其中数字文本仍是字符串。
+程序为 `sh`，两个启动参数分别为 `./solve.sh` 和 `--verbose`。调用实参按顺序写入标准输入（stdin），每个实参占一行，本例写入 `10\n20\nhello\n` 后关闭输入。若程序的标准输出（stdout）为 `30\nHELLO\nsuccess\n`，则返回字符串数组 `["30", "HELLO", "success"]`，其中数字文本仍是字符串。
 
 ## 函数值与变量绑定
 
@@ -139,7 +139,7 @@ print r(2) + rr(3);
 
 ## 运行回归测试
 
-构建时开启 `BUILD_TESTING`（默认开启）。若 CMake 找到 Python 3，执行 `ctest --test-dir build --output-on-failure` 可运行 `tests/functions.py`，其中 `build` 为实际构建目录。多配置构建需加 `-C Release` 或所用配置。测试通过当前 Python 解释器启动子进程，覆盖脚本与 REPL、管道压力和退出错误。
+构建时开启 `BUILD_TESTING`（默认开启）。Windows 下运行 `tests/functions.bat`。在其他平台，若 CMake 找到 POSIX `sh`，执行 `ctest --test-dir build --output-on-failure` 可运行 `tests/functions.sh`，其中 `build` 为实际构建目录。多配置构建需加 `-C Release` 或所用配置。测试通过`sh`启动子进程，覆盖脚本与 REPL、管道压力和退出错误。
 
 ## 验收用例
 

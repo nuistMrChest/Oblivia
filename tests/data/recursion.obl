@@ -1,0 +1,15 @@
+{
+ifn add(a,b){return a+b;}
+ifn mul(a,b){return a*b;}
+print 1+add(2,mul(3,4))*5;
+ifn fact(n){if n<=1:return 1;return n*fact(n-1);}
+let n=5;print fact(n);print n;
+ifn apply(f,x){return f(x);}
+let g=fact;borrow g,r;borrow r,rr;print apply(rr,3);print (g)(3);
+ifn read(){return n;}
+ifn shadow(n){return read();}
+print shadow(9);
+ifn early(){while 1:{if 1:{let tmp=7;return tmp;}}}
+ifn empty(){} ifn zero(){return;}
+print early();print empty();print zero();
+}

@@ -1,0 +1,9 @@
+{
+let x=null;let y=x;print y;print null==x;print null!=0;print null=="null";
+let a # 2;let obj @;obj+=key;
+borrow x,r;borrow r,rr;
+{let tmp=5;borrow tmp,t;r=t;a[0]=t;obj->key=t;a[1]=t;a[1]=42;}
+print r;print rr;print a[0];print obj->key;print a[1];
+r=3;print rr;
+ifn identity(v){return v;}let q=identity(rr);r=4;print q;
+}
