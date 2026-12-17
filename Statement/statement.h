@@ -10,6 +10,7 @@
 #include "../Tokenize/tokenize.h"
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -143,11 +144,13 @@ class Let : public Statement
     Situation build();
 };
 
-/// Write the evaluated expression to stdout without an implicit newline.
+/// Write a value to stdout or a file without an implicit newline.
 class Print : public Statement
 {
   private:
-    Expression e;
+    Expression e;                   ///< Value to format before evaluating the path.
+    std::optional<Expression> path; ///< String expression after to, absent for stdout.
+    bool append = false;            ///< Append instead of truncating an existing file.
 
   public:
     /// Create a default Print instance.
@@ -156,15 +159,19 @@ class Print : public Statement
     Print(size_t l, const Tokens &t);
     /// @copydoc Statement::execute
     Situation execute(Expression &ret, ExecuteResult &result, bool included = false);
-    /// Check the syntax of a print statement.
+    /// Accept `print value;` or `print value to path [append];`.
     static bool isLegal(const Tokens &t);
     /// @copydoc Statement::build
     Situation build();
 };
 
-/// Read a line into a writable location as a string.
+/// Assign one stdin line or the entire contents of a file as a string.
 class Scan : public Statement
 {
+  private:
+    Expression target;              ///< Writable destination evaluated on each execution.
+    std::optional<Expression> path; ///< String expression after from, absent for stdin.
+
   public:
     /// Create a default Scan instance.
     Scan();
@@ -172,7 +179,7 @@ class Scan : public Statement
     Scan(size_t l, const Tokens &t);
     /// @copydoc Statement::execute
     Situation execute(Expression &ret, ExecuteResult &result, bool included = false);
-    /// Check the syntax of a scan statement.
+    /// Accept `scan target;` or `scan target from path;`.
     static bool isLegal(const Tokens &t);
     /// @copydoc Statement::build
     Situation build();

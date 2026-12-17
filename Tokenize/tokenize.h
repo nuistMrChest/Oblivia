@@ -19,8 +19,8 @@ namespace Oblivia
 typedef std::vector<std::string> Words;
 
 /// Reserved spellings used when distinguishing calls from syntax.
-inline const Words keywords = {"let",    "print", "scan",    "if",     "else", "while", "break", "continue",
-                               "borrow", "move",  "include", "return", "ifn",  "ofn",   "null"};
+inline const Words keywords = {"let",   "print",    "scan",   "to",   "from",    "append", "if",  "else", "while",
+                               "break", "continue", "borrow", "move", "include", "return", "ifn", "ofn",  "null"};
 
 /// Lexical and evaluated token categories. NullLiteral represents source-level null.
 enum class TokenType
@@ -32,6 +32,7 @@ enum class TokenType
 
     Number,
     Identifier,
+    IOKeyword, ///< Reserved to, from or append outside string literals.
     Operator,
     Paren,
     Bracket,

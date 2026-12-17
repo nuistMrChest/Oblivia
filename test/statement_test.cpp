@@ -2,6 +2,9 @@
 // Licensed under the MIT License
 #include "repl.h"
 #include "runtime_test.h"
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 
 namespace Oblivia::Tests
 {
@@ -18,7 +21,9 @@ INSTANTIATE_TEST_SUITE_P(Parser, MalformedStatement,
                          testing::Values("", "let;", "let x=;", "print;", "scan;", "borrow x;", "move x;",
                                          "if 1 print 1;", "while :{}", "{let x;} print x;", "ifn f(x,x){}",
                                          "ifn f(x,){}", "ifn f(,a){}", "ofn f;", "ofn f program;", "ofn f \"prog\" 1;",
-                                         "return 1 2;"));
+                                         "return 1 2;", "print to x;", "print x to;", "print x to append;",
+                                         "print x append;", "scan x from;", "scan x from y append;", "print x from y;",
+                                         "scan x to y;", "let to;", "let from;", "let append;"));
 
 TEST_F(Runtime, InvalidInitializerLeavesNameAvailable)
 {
@@ -72,6 +77,53 @@ TEST_F(Runtime, ExecuteUsesNestedScopeAndIncludeSharesScope)
     EXPECT_EQ(Variable::find("local", 2), nullptr);
     EXPECT_EQ(run("include \"" TEST_DATA_DIR "/missing.inc\";"), Situation::BadPath);
     EXPECT_EQ(run("execute 1;"), Situation::NotString);
+}
+
+TEST_F(Runtime, FileStatementsPreserveContentsAndReportFailures)
+{
+    namespace fs = std::filesystem;
+    const auto dir = "oblivia_io_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    ASSERT_TRUE(fs::create_directory(dir));
+    struct Cleanup
+    {
+        fs::path dir;
+        ~Cleanup()
+        {
+            std::error_code error;
+            fs::remove_all(dir, error);
+        }
+    } cleanup{dir};
+
+    ASSERT_EQ(run("let dir=\"" + dir + "/\";"), Situation::Success);
+    ASSERT_EQ(run(R"(let path=dir+"notes";)"), Situation::Success);
+    ASSERT_EQ(run("let data=7;"), Situation::Success);
+    EXPECT_EQ(run("scan data from path;"), Situation::BadPath);
+    EXPECT_EQ(run("scan data from 42;"), Situation::NotString);
+    EXPECT_EQ(run("print data to null;"), Situation::NotString);
+    EXPECT_EQ(run("print data to dir;"), Situation::BadPath);
+    EXPECT_EQ(run("scan 1 from path;"), Situation::NotAssignable);
+    number("data", 7);
+
+    ASSERT_EQ(run(R"(print "discard" to path append;)"), Situation::Success);
+    ASSERT_EQ(run(R"(print "to" to (dir+"notes");)"), Situation::Success);
+    ASSERT_EQ(run(R"(print "from\r\nappend\n" to path append;)"), Situation::Success);
+    ASSERT_EQ(run("print data to path append;"), Situation::Success);
+    ASSERT_EQ(run("ifn filename(){return path;}"), Situation::Success);
+    ASSERT_EQ(run("scan data from filename();"), Situation::Success);
+    number(R"(data=="tofrom\r\nappend\n7")", 1);
+
+    ASSERT_EQ(run(R"(print "" to path;)"), Situation::Success);
+    ASSERT_EQ(run("scan data from path;"), Situation::Success);
+    number(R"(data=="")", 1);
+
+    const std::string bytes = std::string(8192, 'x') + std::string("\0\r\n", 3);
+    std::ofstream(dir + "/notes", std::ios::binary) << bytes;
+    ASSERT_EQ(run("let items[1];"), Situation::Success);
+    ASSERT_EQ(run("scan items[0] from path;"), Situation::Success);
+    Expression value;
+    ASSERT_EQ(evaluate("items[0]", value), Situation::Success);
+    ASSERT_EQ(getTrueType(value.v, 1), Type::String);
+    EXPECT_EQ(getString(value.v, 1).getCont(), bytes);
 }
 
 TEST_F(Runtime, ScanPreservesSpacesAndPrintAddsNoNewline)

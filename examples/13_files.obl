@@ -1,0 +1,12 @@
+{
+    // Each run replaces oblivia-notes.txt in the working directory.
+    let base = "oblivia-notes";
+    let path = base + ".txt";
+    print "Shopping list\n" to path;
+    print "Tea\n" to path append;
+    print "Milk\n" to path append;
+
+    let notes;
+    scan notes from base + ".txt";
+    print notes;
+}

@@ -105,6 +105,12 @@ std::ostream &operator<<(std::ostream &os, const Situation &a)
     case Situation::BadAttributeName:
         os << "BadAttributeName";
         break;
+    case Situation::FileReadError:
+        os << "FileReadError";
+        break;
+    case Situation::FileWriteError:
+        os << "FileWriteError";
+        break;
     case Situation::BadPath:
         os << "BadPath";
         break;

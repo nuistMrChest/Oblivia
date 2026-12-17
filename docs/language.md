@@ -55,7 +55,7 @@ Digits are invalid even after the first letter. Use `unit_price` instead of
 `price2`. Avoid using language keywords as names.
 
 ```text
-let print scan if else while break continue
+let print scan to from append if else while break continue
 borrow move include execute ifn ofn return null
 ```
 
@@ -151,6 +151,43 @@ excluding the line ending. Spaces and leading zeros survive. Try
     print "Hello, " + name + "!\n";
 }
 ```
+
+### File input and output
+
+Since v0.8.0, `to`, `from` and `append` are reserved words. Rename any
+variables or functions that used these names. Quoted strings are unaffected.
+
+```text
+{
+    let path = "notes.txt";
+    print "First line\n" to path;
+    print "Second line\n" to path append;
+    let text;
+    scan text from "notes" + ".txt";
+    print text;
+}
+```
+
+Both write modes create a missing file. The first write replaces any
+existing contents. The second adds bytes at the end. File output uses the
+same formatting as `print` and adds no spaces or line breaks.
+
+`scan target from path;` reads the whole file into a string, including
+all line endings and any trailing newline. An empty file yields `""`.
+The destination can also be an array element or object field.
+
+A path can be any string expression, including a function call. Relative
+paths start in the interpreter's working directory. File output formats
+the value before evaluating the path. File input evaluates the path before
+resolving the destination. A failed open or read leaves the destination
+unchanged.
+
+A non-string path reports `NotString`. An invalid path or an open failure
+reports `BadPath`. Errors during reading or writing report `FileReadError`
+or `FileWriteError`. A failed write can leave a partial file.
+
+Try [13 Files](../examples/13_files.obl) in a directory where it is safe
+to replace `oblivia-notes.txt`.
 
 ### Null
 

@@ -6,7 +6,7 @@ Oblivia is a lightweight, dynamically typed scripting language with a C++23
 interpreter. Run a file, try statements in the REPL, or call an external
 program using the same syntax as an Oblivia function.
 
-[Language guide](docs/language.md) · [12 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
+[Language guide](docs/language.md) · [13 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
 
 ```text
 {
@@ -120,6 +120,7 @@ Try `/scope`, `/scope_up` and `/scope_down` to explore nested scopes.
 | References | Use `borrow` and `move`, then see what happens when a target goes out of scope | [References](examples/06_references.obl) |
 | Functions | Define recursive functions with `ifn`, pass functions as arguments and `return` early | [Functions](examples/07_functions.obl) |
 | Evaluation | Observe dynamic scope and how calls affect other operands | [Call order](examples/08_call_order.obl) |
+| Files | Overwrite, append and read entire files | [File I/O](examples/13_files.obl) |
 | Input | Read whole lines as strings with `scan` and write values with `print` | [Interactive input](examples/09_scan.obl) |
 | Source code | Load definitions with `include` and evaluate a statement with `execute` | [Include and execute](examples/10_include_execute.obl) |
 | Processes | Declare an external function with `ofn` and handle a failed process | [External programs](examples/11_external.obl) |

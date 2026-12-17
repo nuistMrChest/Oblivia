@@ -26,6 +26,7 @@ explains each construct. In the last column, commas separate output lines.
 | [10 Include and execute](10_include_execute.obl) | Loading [definitions](support/prices.inc) and evaluating a string | `Total: 10` |
 | [11 External programs](11_external.obl) | Starting a [shell script](support/receipt.sh), reading stdout and handling failure | `Empty order: 0, Tea shop: 10, 1, Error: receipt unavailable` |
 | [12 Numbers](12_numbers.obl) | Exact integers, promotion, fractional division, infinity and NaN | `18446744073709551615, 1, 1, 2.5, 5, 1, 0` |
+| [13 Files](13_files.obl) | Replace `oblivia-notes.txt` in the working directory, append two lines and read it back | `Shopping list, Tea, Milk` |
 
 ## 02 — Strings and missing values
 

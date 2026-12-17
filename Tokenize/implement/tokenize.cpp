@@ -27,6 +27,9 @@ std::ostream &operator<<(std::ostream &os, const TokenType &a)
     case TokenType::Number:
         os << "Number";
         break;
+    case TokenType::IOKeyword:
+        os << "IOKeyword";
+        break;
     case TokenType::Identifier:
         os << "Identifier";
         break;
@@ -273,7 +276,8 @@ Situation processToken(Tokens &r, const Words &a)
         else if (isSpace(a[i]))
             tmp.type = TokenType::Space;
         else if (isIdentifier(a[i]))
-            tmp.type = TokenType::Identifier;
+            tmp.type =
+                (a[i] == "to" || a[i] == "from" || a[i] == "append") ? TokenType::IOKeyword : TokenType::Identifier;
         else if (isOperator(a[i]))
         {
             tmp.type = TokenType::Operator;

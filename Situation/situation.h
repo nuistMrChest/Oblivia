@@ -51,7 +51,9 @@ enum class Situation
 
     AttributeExist,   ///< Field already exists.
     BadAttributeName, ///< A field name must be an identifier.
-    BadPath,          ///< File could not be opened.
+    BadPath,          ///< Invalid path or file open failure.
+    FileReadError,    ///< Failed while reading a file.
+    FileWriteError,   ///< Failed while writing or closing a file.
     UnpairedParen,    ///< Mismatched parentheses.
     BadExpression,    ///< Invalid expression syntax.
 
