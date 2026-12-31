@@ -88,14 +88,12 @@ TEST_F(Runtime, ArgumentFailuresSkipBodyAndPreserveCaller)
     number("calls", 2);
 }
 
-TEST_F(Runtime, ReturnEscapesLoopsAndEmptyReturnsAreZero)
+TEST_F(Runtime, ReturnEscapesLoopsAndCleansUpLocals)
 {
     ASSERT_EQ(run("ifn find(n){while n>0:{if n==2:{let result=n*4;return result;}n-=1;}return;}"), Situation::Success);
-    ASSERT_EQ(run("ifn empty(){}"), Situation::Success);
     number("find(4)", 8);
-    number("find(1)", 0);
-    number("empty()", 0);
-    EXPECT_EQ(Variable::variables.size(), 2u);
+    number("find(1)==null", 1);
+    EXPECT_EQ(Variable::variables.size(), 1u);
 }
 
 TEST_F(Runtime, LocalReferenceEscapeIsRejectedEvenInsideContainers)

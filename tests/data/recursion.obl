@@ -10,6 +10,6 @@ ifn read(){return n;}
 ifn shadow(n){return read();}
 print shadow(9);
 ifn early(){while 1:{if 1:{let tmp=7;return tmp;}}}
-ifn empty(){} ifn zero(){return;}
-print early();print empty();print zero();
+ifn empty(){} ifn stop(){return;}
+print early();print empty();print stop();
 }

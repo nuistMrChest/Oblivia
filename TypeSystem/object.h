@@ -37,7 +37,7 @@ class Attribute : public Calculatable
     ValueType as{type, calculatable};
     /// Create a default Attribute instance.
     Attribute();
-    /// Create a slot at position i in f, initialized to zero.
+    /// Create a slot at position i in f, initialized to null.
     Attribute(const std::string &n, const Object &f, int i);
     /// Create a slot at position i in f, copying the supplied value.
     Attribute(const std::string &n, const Object &f, int i, const Number &a);
@@ -80,7 +80,7 @@ class Object : public Value
     Object &operator=(const Object &a);
     /// Return the writable field. The name must already exist in the object.
     Attribute &visitAttribute(const std::string &name);
-    /// Append a new field initialized to zero. The name must be unused.
+    /// Append a new field initialized to null. The name must be unused.
     void addAttribute(const std::string &name);
     /// Append a new field initialized from a copy of the supplied value. The name must be unused.
     void addAttribute(const std::string &name, const Number &a);

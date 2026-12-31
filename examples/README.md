@@ -10,7 +10,7 @@ cmake --build build
 ```
 
 Use the path to your executable if it differs. The [language guide](../docs/language.md)
-explains each construct. In the last column, commas separate output lines.
+explains each construct. In the last column, commas separate output lines except in the greetings in 01 and 09.
 
 | Program | Try it for | Expected output |
 | --- | --- | --- |
@@ -18,22 +18,23 @@ explains each construct. In the last column, commas separate output lines.
 | [02 Values](02_values.obl) | Comments, defaults, dynamic types, strings, escapes, indexing and `null` | See below |
 | [03 Operators](03_operators.obl) | Arithmetic, comparisons, logic, precedence, chained and compound assignments | `14, 20, 1.5, -1, 2, 1, 1, 1` |
 | [04 Control flow](04_control_flow.obl) | Blocks, shadowing, `if`, `else`, `while`, `break` and `continue` | `1 + 3 + 5 = 9` |
-| [05 Containers](05_containers.obl) | Arrays, nested indexing, objects, adding fields and copying | `{ tea 2 null }, { tea 3 null }, tea, 1, 3, 0` |
-| [06 References](06_references.obl) | Borrowing elements and attributes, moving values, rebinding and lifetime | `6, 0, 6, 12, null, 5` |
+| [05 Containers](05_containers.obl) | Arrays, nested indexing, objects, adding fields and copying | `{ tea 2 null }, { tea 3 null }, null, tea, 1, 3, 0` |
+| [06 References](06_references.obl) | Borrowing elements and attributes, moving values, rebinding and lifetime | `6, null, 6, 12, null, 5` |
 | [07 Functions](07_functions.obl) | Recursion, function parameters, copies, references, nested calls and early return | `120, 10, 1, 8, null` |
-| [08 Call order](08_call_order.obl) | Dynamic scope, side effects, loop conditions, empty returns | `42, 4, 0, 3, -1, 7, 0` |
+| [08 Call order](08_call_order.obl) | Dynamic scope, side effects, loop conditions, empty returns and explicit zero | `42, 4, 0, 3, -1, 7, null, null, 0` |
 | [09 Scan](09_scan.obl) | Reading a name and a badge number as strings | `Hello, Ada Lovelace!` then `Badge 007` |
 | [10 Include and execute](10_include_execute.obl) | Loading [definitions](support/prices.inc) and evaluating a string | `Total: 10` |
 | [11 External programs](11_external.obl) | Starting a [shell script](support/receipt.sh), reading stdout and handling failure | `Empty order: 0, Tea shop: 10, 1, Error: receipt unavailable` |
 | [12 Numbers](12_numbers.obl) | Exact integers, promotion, fractional division, infinity and NaN | `18446744073709551615, 1, 1, 2.5, 5, 1, 0` |
 | [13 Files](13_files.obl) | Replace `oblivia-notes.txt` in the working directory, append two lines and read it back | `Shopping list, Tea, Milk` |
+| [14 Null and zero](14_null_and_zero.obl) | Skip missing prices, identify free items and move a total into a receipt | `unknown, free, paid, null, 5` |
 
 ## 02 — Strings and missing values
 
 The fourth line contains a tab between the quoted name and the path.
 
 ```text
-0
+null
 iced tea!
 i
 "tea"	C:\menu

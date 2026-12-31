@@ -31,7 +31,8 @@ TEST_F(Runtime, InvalidInitializerLeavesNameAvailable)
     EXPECT_EQ(Variable::find("value", 1), nullptr);
     ASSERT_EQ(run("let value;"), Situation::Success);
     EXPECT_EQ(run("let value=1;"), Situation::UsedIdentifier);
-    number("value", 0);
+    number("value==null", 1);
+    number("value==0", 0);
 }
 
 TEST_F(Runtime, BranchesAndLoopControlLeaveNoLocals)
@@ -50,6 +51,10 @@ TEST_F(Runtime, FailureUnwindsNestedScopes)
     EXPECT_EQ(run("{let x=2;while 1:{let y=3;if y:return 1;}}"), Situation::BadStatement);
     EXPECT_EQ(Variable::variables.size(), 1u);
     number("x", 1);
+}
+
+TEST_F(Runtime, NullConditionsAreRejected)
+{
     EXPECT_EQ(run("if null:print 1;"), Situation::NotBoolean);
     EXPECT_EQ(run("while null:{}"), Situation::NotBoolean);
 }
@@ -61,9 +66,16 @@ TEST_F(Runtime, MoveTransfersReferentAndResetsSource)
     ASSERT_EQ(run("borrow a[0],r;"), Situation::Success);
     ASSERT_EQ(run("let b@;"), Situation::Success);
     ASSERT_EQ(run("b+=field;"), Situation::Success);
+    number("b->field==null", 1);
     ASSERT_EQ(run("move r,b->field;"), Situation::Success);
     number("b->field", 42);
-    number("a[0]", 0);
+    number("a[0]==null", 1);
+    number("r==null", 1);
+}
+
+TEST_F(Runtime, RejectsOverlappingMoveAndBorrowOfLiteral)
+{
+    ASSERT_EQ(run("let a[1];"), Situation::Success);
     EXPECT_EQ(run("move a,a[0];"), Situation::NotMovable);
     EXPECT_EQ(run("borrow 3,tmp;"), Situation::NotOwner);
 }

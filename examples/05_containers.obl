@@ -2,7 +2,7 @@
     let row[3];
     row[0] = "tea";
     row[1] = 2;
-    row[2] = null;
+    // Leave row[2] at its default value of null.
     let copy = row;
     copy#(1) += 1;
     print row;
@@ -14,6 +14,8 @@
     order += line;
     order->line = row;
     let receipt = order + paid;
+    print receipt->paid; // A newly added field starts as null.
+    print "\n";
     receipt->paid = 1;
     print receipt->line[0];
     print "\n";

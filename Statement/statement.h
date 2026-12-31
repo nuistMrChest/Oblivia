@@ -322,7 +322,7 @@ class Execute : public Statement
 /// Check whether a token names persistent, assignable storage at level l.
 bool isOwner(const Token &a, size_t l);
 
-/// Transfer a value between resolved locations and reset the source to zero.
+/// Transfer a value between resolved locations and reset the source to null.
 class Move : public Statement
 {
   public:

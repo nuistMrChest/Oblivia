@@ -84,7 +84,7 @@ TEST(Containers, ArrayCopyOwnsIndependentNestedObject)
     copy.visitValue(0).as.Obj().visitAttribute("key").as.Num() = Number(2);
     EXPECT_FALSE(static_cast<bool>(copy == a));
     EXPECT_FLOAT_EQ(slot.Obj().visitAttribute("key").as.Num().getFloatValue(), 7);
-    EXPECT_FLOAT_EQ(a.visitValue(1).as.Num().getFloatValue(), 0);
+    EXPECT_EQ(a.visitValue(1).getType(), Type::Null);
 }
 
 TEST(Containers, ObjectAssignmentPreservesNullAndFieldIndex)

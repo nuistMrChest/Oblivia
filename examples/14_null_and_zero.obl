@@ -1,0 +1,27 @@
+{
+    // A missing price is unknown. A free item has a known price of zero.
+    let prices[3];
+    prices[1] = 0;
+    prices[2] = 5;
+
+    let total = 0;
+    let i = 0;
+    while i < 3: {
+        if prices[i] == null: print "unknown\n";
+        else {
+            if prices[i]: print "paid\n";
+            else print "free\n";
+            total += prices[i];
+        }
+        i += 1;
+    }
+
+    // Moving the total clears the source. The receipt keeps the number.
+    let receipt@;
+    receipt += amount;
+    move total, receipt->amount;
+    print total;
+    print "\n";
+    print receipt->amount;
+    print "\n";
+}

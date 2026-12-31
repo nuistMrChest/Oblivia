@@ -1,5 +1,5 @@
 {
-    # An uninitialized variable starts at zero.
+    # An uninitialized variable starts as null.
     let item;
     print item;
     print "\n";

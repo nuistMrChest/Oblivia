@@ -22,6 +22,7 @@ and `-C Release` for CTest.
 | --- | --- |
 | `lexer_test.cpp` | Token classification, calls, escapes, malformed input, operator binding and REPL commands |
 | `value_test.cpp` | Numeric operations, byte strings, container copies, reference ownership and expiration |
+| `null_test.cpp` | Null storage, default values, copies, moves, returns, arithmetic errors and numeric truthiness |
 | `expression_test.cpp` | Evaluation, precedence, type checks, snapshots, invalidated slots and diagnostics |
 | `statement_test.cpp` | Syntax, control flow, moves, dynamic code, includes, input and session recovery |
 | `function_test.cpp` | Call frames, recursion, dynamic lookup, side effects, callable identity and returning references |
@@ -32,6 +33,9 @@ The [runtime fixture](runtime_test.h) keeps names alive between statements
 in one test. It checks the frame stack and clears the name table at teardown.
 The process tests launch the compiled [helper](process_fixture.cpp) directly.
 CTest limits every GoogleTest case to 15 seconds, including pipe tests.
+
+Run the null regression cases with `ctest --test-dir build -R Null --output-on-failure`.
+Each source of null has a named case that checks its type, payload, equality and printed copy.
 
 Run shuffled repetitions in one process to check for state leaking between tests.
 

@@ -139,9 +139,8 @@ Situation Move::execute(Expression &ret, ExecuteResult &result, bool included)
         return Situation::NotMovable;
     }
     to_v.sync();
-    from_v.v = Number(0);
+    from_v.v = std::monostate{};
     from_v.sync();
-    tf = Type::Number;
     return Situation::Success;
 }
 } // namespace Oblivia

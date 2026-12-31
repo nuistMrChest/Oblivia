@@ -11,6 +11,7 @@
     box += amount;
     borrow box->amount, destination;
     move count, destination;
+    // view still follows count to stock[0], which now holds null.
     print view;
     print "\n";
     print box->amount;

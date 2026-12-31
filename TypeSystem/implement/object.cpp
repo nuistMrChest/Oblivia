@@ -21,16 +21,12 @@ Type Attribute::getType() const
 
 Attribute::Attribute() : index(-1), father(nullptr), name("")
 {
-    type = Type::Number;
-    as.v = Number(0);
-    calculatable = true;
+    as.sync();
 }
 
 Attribute::Attribute(const std::string &n, const Object &f, int i) : index(i), father(&f), name(n)
 {
-    type = Type::Number;
-    as.v = Number(0);
-    calculatable = true;
+    as.sync();
 }
 
 Attribute::Attribute(const std::string &n, const Object &f, int i, const Number &a) : index(i), father(&f), name(n)

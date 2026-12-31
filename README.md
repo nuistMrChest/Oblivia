@@ -6,7 +6,7 @@ Oblivia is a lightweight, dynamically typed scripting language with a C++23
 interpreter. Run a file, try statements in the REPL, or call an external
 program using the same syntax as an Oblivia function.
 
-[Language guide](docs/language.md) · [13 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
+[Language guide](docs/language.md) · [14 runnable examples](examples/README.md) · [Testing and API docs](test/README.md)
 
 ```text
 {
@@ -109,6 +109,10 @@ commands, `/list_variables` to inspect bindings and `/exit` to quit.
 Try `/scope`, `/scope_up` and `/scope_down` to explore nested scopes.
 
 ## Explore the language
+
+`let price;` starts as `null`. A price of `0` means the item is free.
+Use `if price != null:` to include free items and initialize numeric totals
+with `let total = 0;`. See [Null and zero](examples/14_null_and_zero.obl).
 
 | Topic | What to try | Example |
 | --- | --- | --- |

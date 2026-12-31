@@ -116,7 +116,7 @@ TEST_F(Runtime, SnapshotSurvivesReassignment)
 TEST_F(Runtime, ArrayBoundsAndInvalidatedSlot)
 {
     ASSERT_EQ(run("let a[1];"), Situation::Success);
-    number("a[0]", 0);
+    number("a[0]==null", 1);
     Expression e;
     EXPECT_EQ(evaluate("a[1]", e), Situation::BadIndexing);
     EXPECT_EQ(evaluate("a[0]+(a=3)", e), Situation::NotValue);

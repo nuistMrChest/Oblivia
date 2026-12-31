@@ -26,6 +26,11 @@
 
     ifn stop() { return; }
     ifn empty() {}
-    print stop() + empty();
+    ifn zero() { return 0; }
+    print stop();
+    print "\n";
+    print empty();
+    print "\n";
+    print zero();
     print "\n";
 }

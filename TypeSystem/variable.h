@@ -26,7 +26,7 @@ struct ValueType
 {
     std::variant<Number, std::unique_ptr<Array>, std::unique_ptr<Object>, std::unique_ptr<String>,
                  std::unique_ptr<Reference>, std::shared_ptr<Function>, std::monostate>
-        v; ///< Active variant payload.
+        v{std::monostate{}}; ///< Active variant payload.
     /// Live references pointing directly at this storage.
     std::vector<Reference *> refed_by;
 
@@ -64,7 +64,7 @@ struct ValueType
     ValueType(Type &t, bool &cal);
     /// After replacing v, refresh the holder tag, numeric flag and reference backlink.
     void sync();
-    /// Create detached storage containing numeric zero.
+    /// Create detached storage containing null.
     ValueType();
     /// Copy the payload without inheriting the source slot or its borrowers.
     ValueType(const ValueType &a);
@@ -76,10 +76,6 @@ struct ValueType
 
 /// Check storage identity recursively through owned array and object slots, without following borrows.
 bool contains(ValueType &root, ValueType *target);
-/// Borrow a number or direct numeric referent. Check the type first to avoid fallback storage.
-Number &getNumberRef(ValueType &a, Type t);
-/// Copy a number or direct numeric referent, falling back to zero.
-Number getNumber(const ValueType &a, Type t);
 
 /// Test for an array or a direct reference to an array.
 bool isArray(const ValueType &a, Type t);
@@ -122,10 +118,10 @@ class Variable : public Calculatable
     ValueType as{type, calculatable};
     /// Registered heap bindings released by clearScope().
     static std::unordered_map<VarKey, Variable *, VarKeyHash> variables;
-    /// Create an unregistered temporary initialized to zero.
-    Variable() : scope_level(0), type(Type::Number)
+    /// Create an unregistered temporary initialized to null.
+    Variable() : scope_level(0)
     {
-        calculatable = true;
+        as.sync();
     }
     /// Search from level toward the outermost scope. Return nullptr if the name is absent.
     static Variable *find(const std::string &name, size_t level);
@@ -133,7 +129,7 @@ class Variable : public Calculatable
     static void clearScope(size_t level);
     /// Stack of active function parameter levels.
     static std::vector<size_t> frames;
-    /// Register a zero-initialized binding. The name must be unused at level l.
+    /// Register a binding initialized to null. The name must be unused at level l.
     Variable(size_t l, const std::string &n);
     /// Register the supplied number under name n at level l.
     Variable(size_t l, const std::string &n, const Number &v);

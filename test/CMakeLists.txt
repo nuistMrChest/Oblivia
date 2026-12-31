@@ -5,6 +5,7 @@ add_executable(oblivia_tests
     lexer_test.cpp
     interpreter_test.cpp
     value_test.cpp
+    null_test.cpp
     expression_test.cpp
     statement_test.cpp
     function_test.cpp

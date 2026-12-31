@@ -19,16 +19,12 @@ Type ArrayElement::getType() const
 
 ArrayElement::ArrayElement() : index(-1), father(nullptr)
 {
-    type = Type::Number;
-    as.v = Number(0);
-    calculatable = true;
+    as.sync();
 }
 
 ArrayElement::ArrayElement(const Array &f, size_t i) : index(i), father(&f)
 {
-    type = Type::Number;
-    as.v = Number(0);
-    calculatable = true;
+    as.sync();
 }
 
 ArrayElement::ArrayElement(const Array &f, size_t i, const Number &a) : index(i), father(&f)

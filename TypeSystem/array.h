@@ -35,7 +35,7 @@ class ArrayElement : public Calculatable
     ValueType as{type, calculatable};
     /// Create a default ArrayElement instance.
     ArrayElement();
-    /// Create a slot at position i in f, initialized to zero.
+    /// Create a slot at position i in f, initialized to null.
     ArrayElement(const Array &f, size_t i);
     /// Create a slot at position i in f, copying the supplied value.
     ArrayElement(const Array &f, size_t i, const Number &a);
@@ -70,7 +70,7 @@ class Array : public Value
   public:
     /// Create a default Array instance.
     Array();
-    /// Allocate length zero-initialized slots. Nonpositive lengths produce an empty array.
+    /// Allocate length slots initialized to null. Nonpositive lengths produce an empty array.
     Array(int length);
     /// Copy the array value.
     Array(const Array &a);

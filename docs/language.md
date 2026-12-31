@@ -75,7 +75,7 @@ selects an element. See [02](../examples/02_values.obl).
 
 ### Variables and scope
 
-`let name;` initializes a variable to the number `0`. Use `let name = expression;`
+`let name;` initializes a variable to `null`. Use `let name = expression;`
 to provide an initial value. Variables can change type. A variable, a stored
 array element or an object attribute can appear on the left of `=`.
 
@@ -193,11 +193,26 @@ to replace `oblivia-notes.txt`.
 
 `null` can be copied, assigned, printed and compared for equality. It equals
 only `null`. It differs from `0`, `""` and `"null"`. Printing it writes `null`.
-Use an explicit comparison in conditions.
+Check for a missing value before using it as a number. In
+[14 Null and zero](../examples/14_null_and_zero.obl), a missing price is
+skipped, a zero price counts as free and a positive price counts as paid.
+
+| Operation | Where you get `null` |
+| --- | --- |
+| `let price;` | The declared variable |
+| `let row[3];` or `let row # 3;` | Each new slot |
+| `order += line;` or `order + line` | The new field in the updated object or copy |
+| `move source, destination;` | The source after transfer to a different location |
+| `return;` or reaching the end of an internal function | The call result |
+| A borrowed target goes out of scope | Each direct reference holder |
+
+When updating older scripts, initialize counters and totals explicitly.
+For example, `let count; count += 1;` fails because `count` starts as
+`null`. Use `let count = 0; count += 1;` to start counting from zero.
 
 ```text
 {
-    let price = null;
+    let price;
     if price == null: print "unknown\n";
     price = 0;
     if price != null: print "known\n";
@@ -239,7 +254,7 @@ See [05](../examples/05_containers.obl) for a complete order and receipt.
     let row[3];
     row[0] = "tea";
     row[1] = 2;
-    row[2] = null;
+    // The third slot stays null.
     let order@;
     order += line;
     order->line = row;
@@ -250,11 +265,11 @@ See [05](../examples/05_containers.obl) for a complete order and receipt.
 }
 ```
 
-- `let row[3];` and `let row # 3;` allocate three slots initialized to `0`.
+- `let row[3];` and `let row # 3;` allocate three slots initialized to `null`.
   `row[1]` and `row#(1)` select the second slot. Use nonnegative integer
   indices smaller than the length. Nested indexing such as `table[0][1]` works.
 - `let order@;` creates an empty object. `order += line;` adds a field
-  initialized to `0`. The field name is an identifier. `order + paid` creates
+  initialized to `null`. The field name is an identifier. `order + paid` creates
   an extended copy. Use `->` to read or write a field that already exists.
 - Ordinary copies of arrays and objects have independent storage. Elements
   and attributes may hold different types. Copying a reference preserves
@@ -285,7 +300,7 @@ rebinding and scope exit.
 }
 ```
 
-The output is `6`, `0` and `6` on separate lines.
+The output is `6`, `null` and `6` on separate lines.
 
 - `borrow source, name;` creates a new binding to an existing variable,
   array element or object attribute. The source must have a stable location.
@@ -294,9 +309,9 @@ The output is `6`, `0` and `6` on separate lines.
   as `count -= 2;` updates the target. Plain `count = 5;` replaces the
   reference itself. `view` still refers to `count`.
 - `move source, destination;` follows references on both sides, transfers
-  a number, string, array or object and resets the source to numeric `0`.
+  a number, string, array or object and resets the source to `null`.
   Both locations must already exist. Moving a container into one of its own
-  elements or vice versa is invalid.
+  elements or vice versa is invalid. Moving a location to itself leaves it unchanged.
 - When the target dies, each direct holder becomes `null`. In the chain
   `view → count → stock`, destroying `stock` leaves `view` pointing at
   `count`. Assigning a fresh value to `count` makes it visible through `view`.
@@ -356,8 +371,8 @@ return from inside a loop.
   parameters, then the active caller scopes. A function does not capture
   the environment where it was declared.
 - `return expression;` immediately exits the function. `return;` and reaching
-  the end both yield numeric `0`. Use `return null;` for an explicit missing
-  result. A return outside a function is invalid.
+  the end both yield `null`, just like `return null;`. Use `return 0;` for a
+  numeric zero. A return outside a function is invalid.
 - A reference to a surviving caller location may be returned. A reference
   to a local that is about to die is rejected, including inside a returned
   array or object.

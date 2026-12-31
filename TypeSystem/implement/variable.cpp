@@ -78,10 +78,7 @@ const Function &ValueType::Fun() const
     return *std::get<std::shared_ptr<Function>>(v);
 }
 
-ValueType::ValueType()
-{
-    this->v = Number(0);
-}
+ValueType::ValueType() = default;
 
 ValueType::ValueType(Type &t, bool &cal) : holderType(&t), holderCal(&cal)
 {
@@ -209,9 +206,7 @@ size_t VarKeyHash::operator()(const VarKey &a) const noexcept
 
 Variable::Variable(size_t l, const std::string &n) : name(n), scope_level(l)
 {
-    type = Type::Number;
-    as.v = Number(0);
-    calculatable = true;
+    as.sync();
     variables[VarKey(n, l)] = this;
 }
 
@@ -281,36 +276,6 @@ const Number &Variable::getConstNumber() const
 Type Variable::getType() const
 {
     return type;
-}
-
-Number z(0);
-
-Number &getNumberRef(ValueType &a, Type t)
-{
-    switch (t)
-    {
-    case Type::Number:
-        return a.Num();
-    case Type::Reference:
-        return a.Ref().ref->Num();
-    default:
-        return z;
-    }
-    return z;
-}
-
-Number getNumber(const ValueType &a, Type t)
-{
-    switch (t)
-    {
-    case Type::Number:
-        return a.Num();
-    case Type::Reference:
-        return a.Ref().ref->Num();
-    default:
-        return Number(0);
-    }
-    return Number(0);
 }
 
 bool isArray(const ValueType &a, Type t)

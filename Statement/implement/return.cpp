@@ -74,8 +74,8 @@ Situation Return::execute(Expression &ret, ExecuteResult &result, bool)
         return Situation::BadStatement;
     if (tokens.size() == 2)
     {
-        ret.v.type = TokenType::Number;
-        ret.v.as.v = Number(0);
+        ret.v = Token{};
+        ret.v.type = TokenType::NullLiteral;
     }
     else
     {

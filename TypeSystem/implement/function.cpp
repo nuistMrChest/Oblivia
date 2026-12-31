@@ -82,8 +82,8 @@ Situation Inner::call(const Tokens &args, size_t level, Token &out) const
         out = ret.v;
     else if (signal == ExecuteResult::Other)
     {
-        out.type = TokenType::Number;
-        out.as.v = Number(0);
+        out = Token{};
+        out.type = TokenType::NullLiteral;
     }
     else
         return Situation::BadStatement;
